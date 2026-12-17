@@ -95,6 +95,102 @@ export interface AppWindowProps {
   visible?: boolean
 }
 
+export interface WeatherCity {
+  id: string
+  name: string
+  region: string
+  latitude: number
+  longitude: number
+}
+
+export type WeatherKind = 'clear' | 'partly-cloudy' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm' | 'unknown'
+
+export interface WeatherConditions {
+  label: string
+  kind: WeatherKind
+}
+
+export interface WeatherHour {
+  time: string
+  temperature: number | null
+  code: number | null
+  isDay: boolean
+  precipitation: number | null
+}
+
+export interface WeatherDay {
+  date: string
+  code: number | null
+  high: number | null
+  low: number | null
+  sunrise: string | null
+  sunset: string | null
+  uv: number | null
+  precipitation: number | null
+}
+
+export interface WeatherForecast {
+  timezone: string
+  current: {
+    time: string
+    temperature: number
+    code: number
+    isDay: boolean
+    apparent: number | null
+    humidity: number | null
+    wind: number | null
+    windDirection: number | null
+    pressure: number | null
+    precipitation: number | null
+  }
+  hourly: WeatherHour[]
+  daily: WeatherDay[]
+}
+
+export interface WeatherGeocodingResponse {
+  results?: {
+    id: number
+    name: string
+    admin1?: string
+    country?: string
+    latitude: number
+    longitude: number
+  }[]
+}
+
+export interface WeatherApiResponse {
+  timezone: string
+  current: {
+    time: string
+    temperature_2m: number
+    weather_code: number
+    is_day: number
+    apparent_temperature: number | null
+    relative_humidity_2m: number | null
+    wind_speed_10m: number | null
+    wind_direction_10m: number | null
+    surface_pressure: number | null
+    precipitation: number | null
+  }
+  hourly: {
+    time: string[]
+    temperature_2m: (number | null)[]
+    weather_code: (number | null)[]
+    is_day: (number | null)[]
+    precipitation_probability: (number | null)[]
+  }
+  daily: {
+    time: string[]
+    weather_code: (number | null)[]
+    temperature_2m_max: (number | null)[]
+    temperature_2m_min: (number | null)[]
+    sunrise: (string | null)[]
+    sunset: (string | null)[]
+    uv_index_max: (number | null)[]
+    precipitation_probability_max: (number | null)[]
+  }
+}
+
 export interface SettingsNavigation {
   section: string
 }

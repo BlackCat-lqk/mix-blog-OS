@@ -8,6 +8,7 @@ import musicIcon from '@/assets/icons/app/music.png'
 import aboutIcon from '@/assets/icons/app/about.png'
 import navigationIcon from '@/assets/icons/app/website.png'
 import galleryIcon from '@/assets/icons/app/photo.png'
+import weatherIcon from '@/assets/icons/app/weather.png'
 import controlPanelIcon from '@/assets/icons/app/adminUser.png'
 
 const appConfig: AppItem[] = [
@@ -48,6 +49,12 @@ const appConfig: AppItem[] = [
     enName: 'Gallery',
     icon: galleryIcon,
     component: markRaw(defineAsyncComponent(() => import('@/views/Gallery/IndexView.vue'))),
+  },
+  {
+    zhName: '天气',
+    enName: 'Weather',
+    icon: weatherIcon,
+    component: markRaw(defineAsyncComponent(() => import('@/views/Weather/IndexView.vue'))),
   },
 ]
 

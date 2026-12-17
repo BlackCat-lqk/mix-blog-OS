@@ -237,7 +237,8 @@ watch(
 
   img {
     width: 36px;
-    height: 36px;
+    min-width: 36px;
+    height: auto;
     pointer-events: none;
   }
 

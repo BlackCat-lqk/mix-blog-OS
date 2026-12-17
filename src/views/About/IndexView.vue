@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, onMounted } from 'vue'
 import type { AppWindowProps } from '@/tsInterface/index'
 import OsWindow from '@/components/OsWindow/index.vue'
 import { profile, site, timeline } from './data'
+import { gsap } from 'gsap';
 
 withDefaults(defineProps<AppWindowProps>(), {
   title: '关于',
@@ -12,7 +13,6 @@ const minimized = defineModel<boolean>('minimized', { default: false })
 const emit = defineEmits<{ activate: []; close: [] }>()
 const now = ref(Date.now())
 const refreshTime = window.setInterval(() => { now.value = Date.now() }, 60_000)
-onUnmounted(() => window.clearInterval(refreshTime))
 
 const startTime = new Date(site.startDate).getTime()
 const anniversaryTime = new Date(site.anniversaryDate).getTime()
@@ -20,6 +20,29 @@ const runningDays = computed(() => Math.max(0, Math.floor((now.value - startTime
 const progress = computed(() =>
   Math.min(100, Math.max(0, ((now.value - startTime) / (anniversaryTime - startTime)) * 100)),
 )
+
+// gsap动画
+const siteInfoContainer = ref<HTMLDivElement | null>(null)
+let ctx: gsap.Context | undefined
+const gsapAnimation = () => {
+  if(!siteInfoContainer.value) return
+  ctx = gsap.context(() => {
+    gsap.to('.site-intro__uptime', {
+      x: 0,
+      rotation: 360,
+      duration: 1,
+      stagger: 0.2
+    })
+  }, siteInfoContainer.value)
+}
+onMounted(() => {
+  gsapAnimation()
+})
+
+onUnmounted(() => {
+  window.clearInterval(refreshTime)
+  ctx?.revert()
+})
 </script>
 
 <template>
@@ -63,7 +86,7 @@ const progress = computed(() =>
 
           <div class="about-main">
             <section class="site-overview" aria-label="站点概览">
-              <div class="site-intro">
+              <div class="site-intro" ref="siteInfoContainer">
                 <h2>{{ site.headline }} <span>{{ site.highlight }}</span></h2>
                 <p class="site-intro__uptime">
                   <span>站点已神奇地运行了</span>
