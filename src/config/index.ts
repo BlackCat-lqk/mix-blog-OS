@@ -9,6 +9,8 @@ import aboutIcon from '@/assets/icons/app/about.png'
 import navigationIcon from '@/assets/icons/app/website.png'
 import galleryIcon from '@/assets/icons/app/photo.png'
 import weatherIcon from '@/assets/icons/app/weather.png'
+import booksIcon from '@/assets/icons/app/books.png'
+import tvIcon from '@/assets/icons/app/TV.png'
 import controlPanelIcon from '@/assets/icons/app/adminUser.png'
 
 const appConfig: AppItem[] = [
@@ -55,6 +57,18 @@ const appConfig: AppItem[] = [
     enName: 'Weather',
     icon: weatherIcon,
     component: markRaw(defineAsyncComponent(() => import('@/views/Weather/IndexView.vue'))),
+  },
+  {
+    zhName: 'Books',
+    enName: 'Books',
+    icon: booksIcon,
+    component: markRaw(defineAsyncComponent(() => import('@/views/Books/IndexView.vue'))),
+  },
+  {
+    zhName: 'TV',
+    enName: 'TV',
+    icon: tvIcon,
+    component: markRaw(defineAsyncComponent(() => import('@/views/TV/IndexView.vue'))),
   },
 ]
 

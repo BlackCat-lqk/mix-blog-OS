@@ -64,6 +64,12 @@ watch(
 
 <template>
   <section class="now-playing" aria-label="正在播放">
+    <div class="now-playing__topline">
+      <span>正在播放</span
+      ><span class="now-playing__live" :class="{ 'now-playing__live--active': isPlaying }"
+        ><i></i><i></i><i></i><i></i
+      ></span>
+    </div>
     <header class="now-playing__song">
       <button
         class="now-playing__cover"
@@ -94,7 +100,14 @@ watch(
 
     <div class="now-playing__lyrics-header">
       <span>歌词</span>
-      <button v-if="track?.source !== 'online'" type="button" :disabled="!track" @click="lyricInput?.click()">导入歌词</button>
+      <button
+        v-if="track?.source !== 'online'"
+        type="button"
+        :disabled="!track"
+        @click="lyricInput?.click()"
+      >
+        导入歌词
+      </button>
       <input
         ref="lyricInput"
         class="now-playing__file"
@@ -106,7 +119,9 @@ watch(
     </div>
     <div ref="lyricsBody" class="now-playing__lyrics" aria-label="歌曲歌词">
       <p v-if="lyricsLoading" role="status">正在加载歌词…</p>
-      <div v-else-if="lyricsError" role="alert">{{ lyricsError }} <button type="button" @click="emit('retryLyrics')">重试</button></div>
+      <div v-else-if="lyricsError" role="alert">
+        {{ lyricsError }} <button type="button" @click="emit('retryLyrics')">重试</button>
+      </div>
       <template v-else-if="track?.lyrics.lines.length">
         <button
           v-for="(line, index) in track.lyrics.lines"
@@ -124,7 +139,13 @@ watch(
       <p v-else-if="track?.lyrics.text" class="now-playing__plain">{{ track.lyrics.text }}</p>
       <div v-else class="now-playing__no-lyrics">
         <p>{{ track ? '在旋律里，慢慢听' : '音乐与歌词，即将在这里相遇' }}</p>
-        <span>{{ track?.source === 'online' ? '这首歌曲暂无歌词' : track ? '导入 LRC 歌词，跟随音乐同步显示' : '选择一首喜欢的歌曲' }}</span>
+        <span>{{
+          track?.source === 'online'
+            ? '这首歌曲暂无歌词'
+            : track
+              ? '导入 LRC 歌词，跟随音乐同步显示'
+              : '选择一首喜欢的歌曲'
+        }}</span>
       </div>
     </div>
 
@@ -139,6 +160,9 @@ watch(
           :max="duration || 1"
           step="0.1"
           :value="currentTime"
+          :style="{
+            '--range-progress': `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
+          }"
           :disabled="!track || duration <= 0"
           :aria-valuetext="`${formatTime(currentTime)} / ${formatTime(duration)}`"
           @input="emit('seek', Number(($event.target as HTMLInputElement).value))"
@@ -197,6 +221,7 @@ watch(
             max="1"
             step="0.01"
             :value="volume"
+            :style="{ '--range-progress': `${volume * 100}%` }"
             aria-label="音量"
             :aria-valuetext="`${Math.round(volume * 100)}%`"
             @input="emit('volume', Number(($event.target as HTMLInputElement).value))"
@@ -206,307 +231,4 @@ watch(
   </section>
 </template>
 
-<style scoped lang="scss">
-.now-playing {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  padding: 24px 20px 20px;
-  background: linear-gradient(145deg, #faf8ff, #f4f6fc);
-  color: #42374f;
-
-  &__song {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-shrink: 0;
-  }
-  &__cover {
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 96px;
-    height: 96px;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #d4c4f3, #b8bceb);
-    color: #fff;
-    cursor: pointer;
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    svg {
-      width: 42px;
-      height: 42px;
-    }
-    &:disabled {
-      opacity: 1;
-      cursor: default;
-    }
-    &:hover .now-playing__cover-label,
-    &:focus-visible .now-playing__cover-label {
-      opacity: 1;
-    }
-  }
-  &__cover-label {
-    position: absolute;
-    inset: auto 0 0;
-    padding: 4px;
-    background: #0008;
-    color: #fff;
-    font-size: 10px;
-    opacity: 0;
-  }
-  &__file {
-    display: none;
-  }
-  &__info {
-    min-width: 0;
-    h2 {
-      display: -webkit-box;
-      overflow: hidden;
-      margin: 6px 0;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow-wrap: anywhere;
-      font-size: 17px;
-      font-weight: 600;
-    }
-    p {
-      overflow: hidden;
-      color: #93879d;
-      font-size: 12px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-  &__eyebrow {
-    color: #9e8bb5;
-    font-size: 10px;
-    letter-spacing: 1px;
-  }
-  &__lyrics-header {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 22px;
-    color: #9686a4;
-    font-size: 11px;
-    button {
-      padding: 2px 0;
-      border: 0;
-      background: transparent;
-      color: #8a71b9;
-      cursor: pointer;
-      font-size: 11px;
-    }
-  }
-  &__lyrics {
-    position: relative;
-    flex: 1;
-    min-height: 48px;
-    margin: 10px 0 12px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #d5cbe2 transparent;
-  }
-  &__lyric {
-    display: block;
-    width: 100%;
-    padding: 10px 4px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: #a79aaf;
-    text-align: center;
-    font-size: 12px;
-    line-height: 1.8;
-    cursor: pointer;
-    &--active {
-      color: #7751bf;
-      font-weight: 600;
-    }
-    &:hover {
-      background: #ece6f6;
-    }
-  }
-  &__plain {
-    padding: 12px 4px;
-    color: #8e7d9e;
-    font-size: 12px;
-    line-height: 2.4;
-    text-align: center;
-    white-space: pre-wrap;
-  }
-  &__no-lyrics {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    height: 100%;
-    min-height: 48px;
-    gap: 10px;
-    text-align: center;
-    p {
-      color: #9682aa;
-      font-size: 12px;
-    }
-    span {
-      color: #b0a2bc;
-      font-size: 10px;
-    }
-  }
-  &__player {
-    flex-shrink: 0;
-  }
-  &__error {
-    margin-bottom: 8px;
-    color: #b44357;
-    font-size: 11px;
-  }
-  &__status {
-    margin-bottom: 8px;
-    color: #9682aa;
-    font-size: 11px;
-  }
-  &__progress {
-    display: block;
-    input {
-      display: block;
-      width: 100%;
-      height: 12px;
-      margin: 0;
-    }
-  }
-  &__times {
-    display: flex;
-    justify-content: space-between;
-    margin: 4px 0 12px;
-    color: #a195ac;
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-  }
-  &__controls {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 22px;
-  }
-  &__control,
-  &__play {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: #827091;
-    cursor: pointer;
-  }
-  &__control:hover {
-    background: #eae3f4;
-  }
-  &__play {
-    width: 48px;
-    height: 48px;
-    background: #8a66c4;
-    color: #fff;
-    svg {
-      width: 23px;
-      height: 23px;
-    }
-    &:hover {
-      background: #7a56b3;
-    }
-  }
-  &__options {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 16px;
-  }
-  &__mode {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 0;
-    border: 0;
-    background: transparent;
-    color: #94829f;
-    font-size: 10px;
-    cursor: pointer;
-    svg {
-      width: 16px;
-      height: 16px;
-    }
-  }
-  &__volume {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #a494af;
-    svg {
-      width: 16px;
-      height: 16px;
-    }
-    input {
-      width: 64px;
-      height: 12px;
-    }
-  }
-  &__sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  input[type='range'] {
-    accent-color: #9673ce;
-    cursor: pointer;
-  }
-  button:disabled,
-  input:disabled {
-    cursor: default;
-    opacity: 0.4;
-  }
-  button.now-playing__cover:disabled {
-    opacity: 1;
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid #8b70d5;
-    outline-offset: 2px;
-  }
-}
-
-@container (max-width: 300px) {
-  .now-playing {
-    padding-inline: 12px;
-    &__song {
-      flex-direction: column;
-      gap: 8px;
-      text-align: center;
-    }
-    &__cover {
-      width: 64px;
-      height: 64px;
-    }
-    &__controls {
-      gap: 10px;
-    }
-  }
-}
-</style>
+<style scoped lang="scss" src="./player.scss"></style>

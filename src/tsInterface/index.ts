@@ -95,6 +95,68 @@ export interface AppWindowProps {
   visible?: boolean
 }
 
+export interface TVMovie {
+  id: string
+  title: string
+  originalTitle: string
+  tagline: string
+  description: string
+  genre: string
+  year: string
+  creator: string
+  poster: string
+  url: string
+  source: 'sample' | 'local'
+  creditUrl?: string
+}
+
+export interface TVProgress {
+  time: number
+  duration: number
+  updatedAt: number
+  completed: boolean
+}
+
+export interface TVSavedState {
+  watchlist: string[]
+  progress: Record<string, TVProgress>
+}
+
+export type BooksSection = 'read-now' | 'library' | 'want' | 'finished'
+
+export type TranslationLanguage = 'zh-CN' | 'en'
+
+export interface BookTranslation {
+  text: string
+  source: TranslationLanguage
+  target: TranslationLanguage
+}
+
+export interface MyMemoryTranslationResponse {
+  responseStatus?: number | string
+  responseDetails?: string
+  quotaFinished?: boolean
+  responseData?: { translatedText?: string }
+}
+
+export interface Book {
+  id: string
+  title: string
+  author: string
+  subtitle: string
+  category: string
+  palette: string
+  motif: string
+  text: string
+  source: 'sample' | 'local'
+  page: number
+  started: boolean
+  want: boolean
+  finished: boolean
+  addedAt: number
+  lastRead: number
+}
+
 export interface WeatherCity {
   id: string
   name: string
