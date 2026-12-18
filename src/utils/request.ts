@@ -39,8 +39,14 @@ service.interceptors.response.use(
     const payload = error.response?.data as
       | { data?: { message?: string }; message?: string }
       | undefined;
-    const msg =
-      payload?.data?.message ?? payload?.message ?? error.message ?? "网络异常，请稍后再试";
+    const fallback = [502, 503, 504].includes(error.response?.status)
+      ? "服务暂时无法连接，请稍后重试"
+      : error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
+        ? "连接超时，请检查网络后重试"
+        : !error.response
+          ? "网络连接异常，请检查网络后重试"
+          : error.message || "请求失败，请稍后重试";
+    const msg = payload?.data?.message ?? payload?.message ?? fallback;
     const retryAfter = Number(error.response?.headers?.["retry-after"]);
     return Promise.reject(Object.assign(new Error(msg), {
       retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,

@@ -10,7 +10,7 @@ const emit = defineEmits<{ change: [page: number] }>()
       <button type="button" :disabled="disabled || page <= 1" @click="emit('change', page - 1)">
         上一页
       </button>
-      <span>{{ page }} / {{ pageCount }}</span>
+      <span role="status">第 {{ page }} / {{ Math.max(1, pageCount) }} 页</span>
       <button
         type="button"
         :disabled="disabled || page >= pageCount"
@@ -30,7 +30,9 @@ const emit = defineEmits<{ change: [page: number] }>()
   justify-content: space-between;
   gap: 12px;
   padding: 14px 0 4px;
-  font-size: 12px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 .content-pagination > div {
   display: flex;
@@ -38,13 +40,15 @@ const emit = defineEmits<{ change: [page: number] }>()
   gap: 10px;
 }
 button {
-  padding: 6px 10px;
-  border: 1px solid #8884;
-  border-radius: 6px;
-  background: transparent;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
   color: inherit;
   cursor: pointer;
 }
+button:hover:not(:disabled) { background: var(--app-hover); color: var(--app-accent); }
 button:disabled {
   opacity: 0.4;
   cursor: default;

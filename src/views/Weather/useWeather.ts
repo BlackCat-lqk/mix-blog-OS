@@ -1,4 +1,5 @@
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toValue, watch } from 'vue'
+import type { InjectionKey, MaybeRefOrGetter } from 'vue'
 import type { WeatherCity, WeatherForecast } from '@/tsInterface/index'
 import { getWeather, searchWeatherCities } from '@/server/weather'
 
@@ -9,7 +10,7 @@ const defaultCities: WeatherCity[] = [
   { id: '1809858', name: '广州', region: '广东 · 中国', latitude: 23.1167, longitude: 113.25 },
 ]
 
-function restoreCities(): { cities: WeatherCity[]; selectedId?: string } {
+function restoreCities(): { cities: WeatherCity[]; selectedId?: string; desktopEnabled?: boolean } {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
     if (Array.isArray(saved?.cities)) {
@@ -17,7 +18,7 @@ function restoreCities(): { cities: WeatherCity[]; selectedId?: string } {
         && typeof city.name === 'string' && typeof city.region === 'string'
         && Number.isFinite(city.latitude) && Math.abs(city.latitude) <= 90
         && Number.isFinite(city.longitude) && Math.abs(city.longitude) <= 180).slice(0, 12)
-      if (cities.length) return { cities, selectedId: saved.selectedId }
+      if (cities.length) return { cities, selectedId: saved.selectedId, desktopEnabled: saved.desktopEnabled === true }
     }
   } catch { /* Storage may be disabled or contain an older format. */ }
   return { cities: defaultCities }
@@ -29,10 +30,14 @@ function requestError(cause: unknown) {
   return cause instanceof Error ? cause.message : '天气加载失败，请重试'
 }
 
-export function useWeather() {
+export const weatherKey: InjectionKey<ReturnType<typeof useWeather>> = Symbol('weather')
+
+export function useWeather(appActive: MaybeRefOrGetter<boolean> = true) {
   const saved = restoreCities()
   const cities = ref<WeatherCity[]>(saved.cities)
   const selected = ref<WeatherCity>(saved.cities.find((city) => city.id === saved.selectedId) ?? saved.cities[0]!)
+  const desktopEnabled = ref(saved.desktopEnabled === true)
+  const active = computed(() => desktopEnabled.value || toValue(appActive))
   const forecast = ref<WeatherForecast | null>(null)
   const loading = ref(false)
   const error = ref('')
@@ -46,8 +51,10 @@ export function useWeather() {
   let searchController: AbortController | undefined
   let searchTimer: ReturnType<typeof setTimeout> | undefined
   let locationVersion = 0
+  let disposed = false
 
   async function load() {
+    if (disposed || !active.value) return
     weatherController?.abort()
     const controller = new AbortController()
     weatherController = controller
@@ -105,9 +112,9 @@ export function useWeather() {
   }
 
   watch(selected, () => void load())
-  watch([cities, selected], () => {
+  watch([cities, selected, desktopEnabled], () => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ cities: cities.value, selectedId: selected.value.id }))
+      localStorage.setItem(storageKey, JSON.stringify({ cities: cities.value, selectedId: selected.value.id, desktopEnabled: desktopEnabled.value }))
     } catch { /* Weather remains usable without persistent storage. */ }
   })
   watch(query, (value) => {
@@ -131,14 +138,32 @@ export function useWeather() {
       }
     }, 350)
   }, { flush: 'sync' })
-  onMounted(() => void load())
+  // The desktop and app share one request and one refresh timer, even when both are visible.
+  watch(active, (enabled, _previous, onCleanup) => {
+    if (!enabled) {
+      locationVersion++
+      locating.value = false
+      query.value = ''
+      return
+    }
+    void load()
+    const timer = setInterval(() => {
+      if (!loading.value && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) void load()
+    }, 15 * 60 * 1000)
+    onCleanup(() => {
+      clearInterval(timer)
+      weatherController?.abort()
+      loading.value = false
+    })
+  }, { immediate: true })
   onBeforeUnmount(() => {
+    disposed = true
     locationVersion++
     weatherController?.abort()
     searchController?.abort()
     clearTimeout(searchTimer)
   })
 
-  return { cities, selected, forecast, loading, error, query, results, searching, searchError,
+  return { cities, selected, desktopEnabled, forecast, loading, error, query, results, searching, searchError,
     locating, locationError, load, selectCity, locate }
 }

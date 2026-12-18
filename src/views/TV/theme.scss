@@ -1,0 +1,138 @@
+.tv-window {
+  background: var(--app-window-background-color);
+  :deep(.os-window__titlebar) {
+    background: var(--app-window-background-color);
+    color: var(--app-text);
+  }
+  :deep(.os-window__btn img) {
+    filter: var(--app-icon-filter);
+  }
+}
+.tv-app {
+  color: var(--app-text);
+  background: var(--app-surface-soft);
+}
+.tv-sidebar {
+  border-color: var(--app-border);
+  background: var(--app-window-background-color);
+}
+.tv-search {
+  border-color: var(--app-border);
+  background: var(--app-input-bg);
+}
+.tv-search input {
+  color: var(--app-text);
+  color-scheme: inherit;
+}
+.tv-search svg,
+.tv-search input::placeholder,
+.tv-nav button small,
+.nav-label {
+  color: var(--app-text-secondary);
+}
+.tv-nav button,
+.tv-nav button svg {
+  color: var(--app-text-secondary);
+}
+.tv-nav button:hover {
+  background: var(--app-hover);
+}
+.tv-nav button.selected {
+  color: var(--app-text);
+  background: var(--app-selected);
+}
+.tv-nav button.selected svg {
+  color: var(--app-accent);
+}
+.profile-icon {
+  color: var(--app-text-secondary);
+  background: var(--app-input-bg);
+  border-color: var(--app-border);
+}
+.sidebar-bottom strong,
+.sidebar-bottom small {
+  color: var(--app-text-secondary);
+}
+.open-local {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background: var(--app-surface);
+}
+.open-local:hover {
+  background: var(--app-hover);
+}
+.tv-hero {
+  color: #f5f5f7;
+  color-scheme: dark;
+}
+.row-heading p,
+.row-heading > span,
+.movie-card-info p,
+.continue-card > small {
+  color: var(--app-text-secondary);
+}
+.genre-filter select {
+  border-color: var(--app-border);
+  color: var(--app-text-secondary);
+  background: var(--app-surface);
+}
+.card-watchlist {
+  color: var(--app-text-secondary);
+  background: var(--app-input-bg);
+}
+.card-watchlist[aria-pressed='true'] {
+  color: var(--app-accent);
+  background: var(--app-selected);
+}
+.card-watchlist:hover {
+  background: var(--app-hover);
+}
+.tv-scroll,
+.continue-list {
+  scrollbar-color: var(--app-border) transparent;
+}
+.cinema-banner {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+}
+.cinema-icon,
+.cinema-banner p {
+  color: var(--app-text-secondary);
+}
+.cinema-banner button {
+  border-color: var(--app-border);
+  color: var(--app-text);
+  background: var(--app-input-bg);
+}
+.tv-empty > svg,
+.tv-empty p {
+  color: var(--app-text-secondary);
+}
+.tv-empty button {
+  color: white;
+  background: #0867c8;
+}
+.tv-footer {
+  color: var(--app-text-secondary);
+  border-color: var(--app-border);
+}
+.footer-logo,
+.tv-footer a {
+  color: var(--app-text-secondary);
+}
+.tv-alert {
+  color: var(--app-warm);
+  background: var(--app-warm-soft);
+}
+.tv-notice {
+  color: var(--app-success);
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline-color: var(--app-accent);
+}
+.tv-hero button:focus-visible,
+.poster-button:focus-visible {
+  outline-color: #82b9ff;
+}

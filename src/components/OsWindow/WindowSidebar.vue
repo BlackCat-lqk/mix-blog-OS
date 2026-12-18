@@ -32,7 +32,7 @@ const selected = defineModel<string>({ required: true })
 <style scoped lang="scss">
 .window-sidebar {
   display: flex;
-  flex: 0 0 160px;
+  flex: 0 0 176px;
   flex-direction: column;
   min-height: 0;
 
@@ -43,7 +43,8 @@ const selected = defineModel<string>({ required: true })
   &__menu {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 4px;
+    padding: 4px;
     min-height: 0;
     overflow-y: auto;
   }
@@ -52,25 +53,26 @@ const selected = defineModel<string>({ required: true })
     position: relative;
     display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 10px 10px 10px 5px;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 12px;
     border: none;
     border-radius: 8px;
     background: transparent;
-    color: var(--app-window-color);
+    color: var(--app-text-secondary);
     text-align: left;
     cursor: pointer;
 
     &:hover,
     &--active {
-      background: #FFFFFF;
-      color: #0066ff;
+      background: var(--app-selected);
+      color: var(--app-accent);
     }
 
     &:focus-visible {
-      outline: 2px solid #0066ff;
+      outline: 2px solid var(--app-accent);
       outline-offset: -2px;
-      color: #0066ff;
+      color: var(--app-accent);
     }
 
     &--active::before {
@@ -81,17 +83,24 @@ const selected = defineModel<string>({ required: true })
       width: 3px;
       height: 50%;
       border-radius: 8px;
-      background: #0066ff;
+      background: var(--app-accent);
     }
 
     img {
       width: 18px;
     }
+    img[src$='.svg'] { filter: var(--app-icon-filter); }
 
     span {
       font-size: 14px;
-      font-weight: 400;
+      font-weight: 500;
     }
   }
+}
+@container os-window (max-width: 560px) {
+  .window-sidebar { flex: 0 0 auto; min-width: 0; }
+  .window-sidebar__menu { flex-direction: row; overflow-x: auto; }
+  .window-sidebar__item { flex-shrink: 0; }
+  .window-sidebar__header { padding-inline: 4px; }
 }
 </style>

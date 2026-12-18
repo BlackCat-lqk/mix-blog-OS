@@ -117,23 +117,117 @@ const pending = () => {
 const tick = async () => {
   for (let i = 0; i < 5; i++) { await Promise.resolve(); await Vue.nextTick() }
 }
-function mountWeather(t, getWeather, searchWeatherCities = async () => []) {
+function mountWeather(t, getWeather, searchWeatherCities = async () => [], options = {}) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null, setItem() {} } })
+  let disk = options.saved ?? null
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => disk, setItem(_key, value) { disk = value } } })
   const { useWeather } = load(read('src/views/Weather/useWeather.ts'), {
     vue: Vue, '@/server/weather': { getWeather, searchWeatherCities },
   })
   let state
   const renderer = Vue.createRenderer({ createComment: () => ({}), insert() {}, remove() {}, parentNode: () => null, nextSibling: () => null })
-  const app = renderer.createApp({ setup() { state = useWeather(); return () => null } })
+  const app = renderer.createApp({ setup() { state = useWeather(options.active); return () => null } })
   app.mount({})
   t.after(() => {
     app.unmount()
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
     else delete globalThis.localStorage
   })
-  return { state, app }
+  return { state, app, disk: () => disk }
 }
+
+test('桌面天气默认关闭，不打开应用不请求；启用后关闭应用仍保留数据，禁用后停止请求', async t => {
+  const active = Vue.ref(false)
+  const requests = []
+  const { state, disk } = mountWeather(t, (city, signal) => {
+    const request = { ...pending(), city, signal }
+    requests.push(request)
+    return request.promise
+  }, undefined, { active })
+  assert.equal(state.desktopEnabled.value, false)
+  assert.equal(requests.length, 0)
+  active.value = true
+  await tick()
+  assert.equal(requests.length, 1)
+  requests[0].resolve({ city: '北京' })
+  await tick()
+  state.desktopEnabled.value = true
+  await tick()
+  active.value = false
+  await tick()
+  assert.equal(requests.length, 1)
+  assert.equal(state.forecast.value.city, '北京')
+  assert.equal(JSON.parse(disk()).desktopEnabled, true)
+  const refresh = state.load()
+  state.desktopEnabled.value = false
+  await tick()
+  assert.equal(requests[1].signal.aborted, true)
+  requests[1].resolve({ city: '过期响应' })
+  await refresh
+  assert.equal(state.forecast.value.city, '北京')
+  await state.load()
+  assert.equal(requests.length, 2)
+  assert.equal(JSON.parse(disk()).desktopEnabled, false)
+})
+
+test('刷新恢复桌面开关与所选城市，切换城市时清空旧天气并忽略迟到结果', async t => {
+  const requests = []
+  const shanghai = { ...city, id: 'shanghai', name: '上海', latitude: 31.2, longitude: 121.5 }
+  const { state } = mountWeather(t, (city, signal) => {
+    const request = { ...pending(), city, signal }
+    requests.push(request)
+    return request.promise
+  }, undefined, { active: false, saved: JSON.stringify({ cities: [city, shanghai], selectedId: shanghai.id, desktopEnabled: true }) })
+  assert.equal(state.desktopEnabled.value, true)
+  assert.equal(requests[0].city.name, '上海')
+  requests[0].resolve({ city: '上海' })
+  await tick()
+  const refresh = state.load()
+  state.selectCity(city)
+  assert.equal(state.forecast.value, null)
+  await tick()
+  assert.equal(requests[1].signal.aborted, true)
+  requests[2].resolve({ city: '北京' })
+  requests[1].resolve({ city: '上海' })
+  await refresh
+  await tick()
+  assert.equal(state.forecast.value.city, '北京')
+})
+
+test('桌面天气每15分钟更新，停用或卸载释放定时器，更新失败保留上次天气', async t => {
+  const timers = new Map()
+  t.mock.method(globalThis, 'setInterval', (callback, delay) => {
+    const id = Symbol()
+    timers.set(id, { callback, delay })
+    return id
+  })
+  t.mock.method(globalThis, 'clearInterval', id => timers.delete(id))
+  let fail = false
+  let calls = 0
+  const { state, app } = mountWeather(t, async () => {
+    calls++
+    if (fail) throw new Error('服务离线')
+    return { city: '北京' }
+  }, undefined, { active: false })
+  state.desktopEnabled.value = true
+  await tick()
+  assert.equal(timers.size, 1)
+  const timer = [...timers.values()][0]
+  assert.equal(timer.delay, 15 * 60 * 1000)
+  fail = true
+  timer.callback()
+  await tick()
+  assert.equal(calls, 2)
+  assert.equal(state.error.value, '服务离线')
+  assert.equal(state.forecast.value.city, '北京')
+  state.desktopEnabled.value = false
+  await tick()
+  assert.equal(timers.size, 0)
+  state.desktopEnabled.value = true
+  await tick()
+  app.unmount()
+  assert.equal(timers.size, 0)
+})
 
 test('快速切换城市取消旧请求，迟到响应不能覆盖新城市；刷新失败保留上次天气', async (t) => {
   const requests = []

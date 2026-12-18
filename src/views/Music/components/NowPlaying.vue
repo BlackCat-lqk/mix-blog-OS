@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type { MusicPlayMode, MusicTrack } from '@/tsInterface/index'
 import { findLyricIndex, formatTime } from '../lyrics'
 import MusicIcon from './MusicIcon.vue'
+import { useLyricScroll } from '../useLyricScroll'
 
 const props = defineProps<{
   track?: MusicTrack
@@ -48,24 +49,17 @@ const onAsset = (event: Event, kind: 'lyrics' | 'cover') => {
   }
   input.value = ''
 }
-watch(
-  [activeLyric, () => props.track?.id, () => props.visible],
-  () => {
-    if (!props.visible) return
-    const body = lyricsBody.value
-    const active = body?.querySelector<HTMLElement>('[aria-current="true"]')
-    if (body && active)
-      body.scrollTop = active.offsetTop - body.clientHeight / 2 + active.offsetHeight / 2
-    else if (body) body.scrollTop = 0
-  },
-  { flush: 'post' },
+const { following, resume, browse, onKeydown } = useLyricScroll(
+  lyricsBody, activeLyric, () => props.visible,
+  () => [props.track?.lyrics, props.lyricsLoading, props.lyricsError], () => props.track?.id,
 )
+function seekLyric(time: number) { void resume(); emit('seek', time) }
 </script>
 
 <template>
   <section class="now-playing" aria-label="正在播放">
     <div class="now-playing__topline">
-      <span>正在播放</span
+      <span>NOW PLAYING · 正在播放</span
       ><span class="now-playing__live" :class="{ 'now-playing__live--active': isPlaying }"
         ><i></i><i></i><i></i><i></i
       ></span>
@@ -93,13 +87,14 @@ watch(
       />
       <div class="now-playing__info">
         <span class="now-playing__eyebrow">{{ isPlaying ? '正在播放' : '当前歌曲' }}</span>
-        <h2>{{ track?.title || '等待一首好音乐' }}</h2>
+        <h2 :title="track?.title">{{ track?.title || '等待一首好音乐' }}</h2>
         <p>{{ track?.artist || '选择歌曲，开始聆听' }}</p>
       </div>
     </header>
 
     <div class="now-playing__lyrics-header">
-      <span>歌词</span>
+      <span>{{ track?.lyrics.lines.length ? '同步歌词' : '歌词' }}<small v-if="track?.lyrics.lines.length">点击任意一句跳转播放</small></span>
+      <button v-if="!following && track?.lyrics.lines.length" type="button" class="now-playing__follow" @click="resume">回到当前歌词</button>
       <button
         v-if="track?.source !== 'online'"
         type="button"
@@ -117,8 +112,9 @@ watch(
         @change="onAsset($event, 'lyrics')"
       />
     </div>
-    <div ref="lyricsBody" class="now-playing__lyrics" aria-label="歌曲歌词">
-      <p v-if="lyricsLoading" role="status">正在加载歌词…</p>
+    <div ref="lyricsBody" class="now-playing__lyrics" :class="{ 'now-playing__lyrics--synced': track?.lyrics.lines.length && !lyricsLoading && !lyricsError }" role="region" tabindex="0" aria-label="歌曲歌词" @wheel.passive="browse" @touchstart.passive="browse" @keydown="onKeydown">
+      <div data-lyrics-content class="now-playing__lyrics-content">
+      <AppSkeleton v-if="lyricsLoading" variant="text" :count="4" label="正在加载歌词…" />
       <div v-else-if="lyricsError" role="alert">
         {{ lyricsError }} <button type="button" @click="emit('retryLyrics')">重试</button>
       </div>
@@ -131,7 +127,7 @@ watch(
           type="button"
           :aria-current="activeLyric === index ? 'true' : undefined"
           :aria-label="`跳转到 ${formatTime(line.time)}，${line.text || '间奏'}`"
-          @click="emit('seek', line.time)"
+          @click="seekLyric(line.time)"
         >
           {{ line.text || '♪' }}
         </button>
@@ -146,6 +142,7 @@ watch(
               ? '导入 LRC 歌词，跟随音乐同步显示'
               : '选择一首喜欢的歌曲'
         }}</span>
+      </div>
       </div>
     </div>
 
@@ -165,7 +162,7 @@ watch(
           }"
           :disabled="!track || duration <= 0"
           :aria-valuetext="`${formatTime(currentTime)} / ${formatTime(duration)}`"
-          @input="emit('seek', Number(($event.target as HTMLInputElement).value))"
+          @input="seekLyric(Number(($event.target as HTMLInputElement).value))"
         />
       </label>
       <div class="now-playing__times">

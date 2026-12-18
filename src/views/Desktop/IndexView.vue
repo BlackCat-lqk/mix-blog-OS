@@ -9,21 +9,21 @@
       '--desktop-wallpaper': store.initialized && store.wallpaperUrl ? `url(${store.wallpaperUrl})` : 'none',
     }"
   >
-    <div class="desktop" :inert="applicationsOpen">
+    <div class="desktop" :class="{ 'desktop--weather': desktopWeather.desktopEnabled.value }" :inert="applicationsOpen">
+      <header class="desktop-intro"><span class="desktop-intro__brand">MIX <b>OS</b></span><h1>日常，也有无限可能。</h1><p>音乐、阅读与灵感，在这里相遇。</p></header>
       <div class="desktop-app">
         <button
           v-for="app in availableApps"
           :key="app.enName"
           class="app-item"
           type="button"
-          @dblclick="openApp(app)"
-          @keydown.enter.prevent="openApp(app)"
-          @keydown.space.prevent="openApp(app)"
+          @click="openApp(app)"
         >
           <img :src="app.icon" alt="" width="36" height="36" />
           <span class="app-item__title">{{ app.zhName }}</span>
         </button>
       </div>
+      <DesktopWeatherCard v-if="desktopWeather.desktopEnabled.value" @open="launchApp('Weather')" />
     </div>
 
     <div class="desktop-windows" :inert="applicationsOpen">
@@ -44,12 +44,14 @@
       />
     </div>
 
-    <ApplicationsOverview
-      v-if="applicationsOpen"
-      :apps="availableApps"
-      @close="applicationsOpen = false"
-      @launch="launchApp"
-    />
+    <AppTransition mode="default">
+      <ApplicationsOverview
+        v-if="applicationsOpen"
+        :apps="availableApps"
+        @close="applicationsOpen = false"
+        @launch="launchApp"
+      />
+    </AppTransition>
 
     <DesktopSidebar
       ref="desktopSidebar"
@@ -73,6 +75,8 @@ import defaultWallpaper1 from '@/assets/setting/images/wallpaper/default-wallpap
 import DesktopSidebar from '@/components/Desktop/DesktopSidebar.vue'
 import { useDesktopWindows } from '@/components/Desktop/useDesktopWindows'
 import { windowBoundsKey } from '@/components/OsWindow/windowBounds'
+import { useWeather, weatherKey } from '@/views/Weather/useWeather'
+import DesktopWeatherCard from '@/components/Desktop/DesktopWeatherCard.vue'
 
 const store = useWallpaperStore()
 const userStore = useUserInfoStore()
@@ -98,6 +102,8 @@ const {
   closeWindow,
   showDesktop,
 } = useDesktopWindows()
+const desktopWeather = useWeather(() => windows.value.some((item) => item.id === 'Weather'))
+provide(weatherKey, desktopWeather)
 const settingsNavigation = ref<SettingsNavigation>()
 
 const activeApps = computed(() =>
@@ -188,7 +194,7 @@ watch(
 <style scoped lang="scss">
 .home {
   position: relative;
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #1e1e1e var(--desktop-wallpaper) center / cover no-repeat;
 }
@@ -218,17 +224,18 @@ watch(
   flex-direction: column;
   align-content: start;
   height: 100%;
-  padding: 20px;
+  padding: 24px 20px;
+  gap: 8px;
 }
 
 .app-item {
   display: flex;
   align-items: center;
   flex-direction: column;
-  gap: 4px;
-  width: 80px;
-  height: 80px;
-  padding: 4px;
+  gap: 8px;
+  width: 88px;
+  height: 88px;
+  padding: 10px 4px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -236,7 +243,7 @@ watch(
   user-select: none;
 
   img {
-    width: 36px;
+    width: 40px;
     min-width: 36px;
     height: auto;
     pointer-events: none;
@@ -244,7 +251,7 @@ watch(
 
   &__title {
     color: #fff;
-    font-size: 12px;
+    font-size: 13px;
     height: 18px;
     line-height: 18px;
     text-align: center;
@@ -261,5 +268,17 @@ watch(
   &:focus-visible {
     outline: 2px solid #fff;
   }
+}
+.desktop-intro { position: absolute; top: clamp(32px, 7vh, 80px); right: clamp(24px, 5vw, 80px); max-width: 45%; color: #fff; text-align: right; pointer-events: none; text-shadow: 0 2px 12px #0009; }
+.desktop-intro__brand { font-size: 12px; letter-spacing: .24em; }
+.desktop-intro__brand b { font-weight: 400; opacity: .7; }
+.desktop-intro h1 { margin-top: 12px; font-size: clamp(22px, 2.4vw, 36px); font-weight: 500; letter-spacing: -.04em; }
+.desktop-intro p { margin-top: 10px; font-size: 13px; color: #e2e8f0; }
+@media (max-width: 640px) {
+  .desktop-intro { display: none; }
+  .desktop-app { padding: 20px 12px; gap: 8px; }
+}
+@media (max-width: 640px), (max-height: 560px) {
+  .desktop--weather .desktop-app { height: calc(100% - 200px); overflow: auto; }
 }
 </style>

@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="content-manager" :aria-label="config.title">
+  <section v-reveal.self class="content-manager" :aria-label="config.title">
     <header class="manager-header">
       <div>
         <p>控制面板 / {{ config.title }}</p>
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
             <th>操作</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-reveal="items">
           <tr v-for="item in items" :key="item.id">
             <td>
               <div class="manager-name">
@@ -296,7 +296,7 @@ onBeforeUnmount(() => {
           </tr>
         </tbody>
       </table>
-      <p v-if="loading" class="manager-empty" role="status">正在加载…</p>
+      <AppSkeleton v-if="loading" :count="6" label="正在加载管理列表…" />
       <div v-else-if="error" class="manager-empty" role="alert">
         <p>{{ error }}</p>
         <button type="button" @click="load">重新加载</button>
@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
       @change="changePage"
     />
 
-    <dialog ref="dialog" class="manager-dialog" :aria-labelledby="titleId" @cancel.prevent="close">
+    <dialog v-dialog-motion ref="dialog" class="manager-dialog" :aria-labelledby="titleId" @cancel.prevent="close">
       <form novalidate @submit.prevent="submit">
         <header>
           <h2 :id="titleId">
@@ -434,7 +434,7 @@ onBeforeUnmount(() => {
   margin-bottom: 20px;
   p {
     opacity: 0.55;
-    font-size: 11px;
+    font-size: 12px;
     margin-bottom: 8px;
   }
   h1 {
@@ -501,11 +501,11 @@ textarea {
   padding: 10px;
   border-radius: 7px;
   background: #21865718;
-  color: #218657;
+  color: var(--app-success);
   margin-bottom: 14px;
 }
 .manager-error {
-  color: #c73838;
+  color: var(--app-danger);
   overflow-wrap: anywhere;
   margin: 10px 0;
 }
@@ -564,7 +564,7 @@ td {
   background: #8882;
   white-space: nowrap;
   &.active {
-    color: #218657;
+    color: var(--app-success);
     background: #21865718;
   }
 }
@@ -573,10 +573,10 @@ td {
   button {
     border: 0;
     padding: 3px 6px;
-    color: #0067c0;
+    color: var(--app-accent);
   }
   .danger-text {
-    color: #c73838;
+    color: var(--app-danger);
   }
 }
 .manager-empty {
@@ -643,13 +643,27 @@ fieldset {
   }
   small {
     opacity: 0.6;
-    font-size: 11px;
+    font-size: 12px;
   }
   textarea {
     resize: vertical;
   }
 }
 .required {
-  color: #c73838;
+  color: var(--app-danger);
 }
+
+
+.content-manager { padding: 24px; }
+.manager-header h1 { font-size: 26px; }
+.manager-header p, .manager-hint, .manager-detail { color: var(--app-text-secondary); opacity: 1; }
+.manager-toolbar { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface-soft); }
+.manager-toolbar input, .manager-toolbar select { min-height: 40px; }
+button { min-height: 36px; border-color: var(--app-border); border-radius: 8px; }
+.primary { color: var(--app-on-accent); background: var(--app-accent); border-color: var(--app-accent); }
+input, select, textarea { background: var(--app-input-bg); border-color: var(--app-border); }
+.manager-table { border-color: var(--app-border); border-radius: 12px; }
+th { background: var(--app-surface-soft); }
+tbody tr:hover { background: var(--app-hover); }
+@container os-window (max-width: 560px) { .content-manager { padding: 16px; } .manager-toolbar { padding: 12px; } }
 </style>

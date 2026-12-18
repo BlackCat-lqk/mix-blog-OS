@@ -62,7 +62,7 @@
         </div>
       </div>
 
-      <div class="os-window__body">
+      <div v-reveal class="os-window__body">
         <slot name="sidebar" />
         <div class="os-window__content">
           <slot />
@@ -115,7 +115,7 @@ const theme = computed(() => {
 </script>
 <style scoped lang="scss">
 // ---- variables ----
-$titlebar-h: 40px;
+$titlebar-h: 44px;
 $close-hover: #DB382C;
 $text-color: var(--app-window-color);
 
@@ -125,14 +125,15 @@ $text-color: var(--app-window-color);
   left: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 15px;
+  border-radius: var(--app-radius-lg);
+  container: os-window / inline-size;
   outline-color: rgba(11,11,12,0.06);
   outline-style: solid;
   outline-width: 1px;
   outline-offset: 0px;
   // border: 1px solid rgba(11,11,12,0.06);
   background: var(--app-window-background-color);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--app-shadow);
   overflow: hidden;
 
   &--dragging,
@@ -165,6 +166,7 @@ $text-color: var(--app-window-color);
 }
 
 .os-window__titlebar__lf {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -182,6 +184,7 @@ $text-color: var(--app-window-color);
 
 .os-window__title {
   font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -190,12 +193,13 @@ $text-color: var(--app-window-color);
 
 .os-window__controls {
   display: flex;
+  flex-shrink: 0;
   height: 100%;
   align-items: flex-start;
 }
 
 .os-window__btn {
-  width: 42px;
+  width: 44px;
   height: 100%;
   border: none;
   background: transparent;
@@ -224,7 +228,7 @@ $text-color: var(--app-window-color);
 .os-window__body {
   flex: 1;
   display: flex;
-  gap: 10px;
+  gap: 12px;
   min-height: 0;
   padding: 0 10px 10px 10px;
   overflow: hidden;
@@ -239,7 +243,8 @@ $text-color: var(--app-window-color);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--app-surface);
+  color: var(--app-text);
   border-radius: 15px;
 
   &::before,
@@ -248,9 +253,9 @@ $text-color: var(--app-window-color);
     position: absolute;
     inset-inline: 0;
     z-index: 1;
-    height: 24px;
+    height: 0;
     pointer-events: none;
-    background: linear-gradient(var(--edge-direction), rgba(255, 255, 255, 0.75), transparent);
+    background: linear-gradient(var(--edge-direction), var(--app-window-edge), transparent);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     -webkit-mask-image: linear-gradient(var(--edge-direction), #000, transparent);
@@ -268,6 +273,13 @@ $text-color: var(--app-window-color);
     bottom: 0;
     border-radius:  0 0 15px 15px;
   }
+}
+
+@container os-window (max-width: 560px) {
+  .os-window__body { flex-direction: column; gap: 8px; padding: 0 8px 8px; }
+  .os-window__titlebar { padding-left: 12px; }
+  .os-window__content { border-radius: 12px; }
+  .os-resize { display: none; }
 }
 
 // ---- resize handles ----

@@ -17,6 +17,7 @@ withDefaults(defineProps<AppWindowProps>(), {
 const minimized = defineModel<boolean>('minimized', { default: false })
 const emit = defineEmits<{ activate: []; close: [] }>()
 const source = ref<MusicSource>('local')
+const mobilePanel = ref<'library' | 'player'>('library')
 const {
   tracks,
   currentTrack,
@@ -69,6 +70,7 @@ function searchOnline(keyword: string) {
   onlineQuery.page = 1
   void loadOnline()
 }
+function playTrack(id: string) { selectTrack(id); mobilePanel.value = 'player' }
 </script>
 
 <template>
@@ -114,13 +116,14 @@ function searchOnline(keyword: string) {
           <div class="music-sidebar__footer">
             <span class="music-sidebar__disc"><MusicIcon name="music" /></span>
             <div>
-              <strong>为热爱音乐的你</strong>
-              <p>旋律，让此刻不同</p>
+              <strong>随心聆听</strong>
+              <p>让此刻不同</p>
             </div>
           </div>
         </aside>
         <div class="music-content">
-          <div class="music-columns">
+          <nav class="music-mobile-panels" aria-label="音乐视图"><button type="button" :aria-pressed="mobilePanel === 'library'" @click="mobilePanel = 'library'"><MusicIcon name="library" />曲库</button><button type="button" :aria-pressed="mobilePanel === 'player'" @click="mobilePanel = 'player'"><MusicIcon name="headphones" />正在播放<span v-if="isPlaying" class="music-playing-dot"></span></button></nav>
+          <div class="music-columns" :class="`music-columns--${mobilePanel}`">
             <MusicLibrary
               :source="source"
               :tracks="libraryTracks"
@@ -132,7 +135,7 @@ function searchOnline(keyword: string) {
               :page="onlineQuery.page"
               :page-count="pageCount"
               @import="importFiles"
-              @play="selectTrack"
+              @play="playTrack"
               @search="searchOnline"
               @reload="loadOnline"
               @page="changePage"

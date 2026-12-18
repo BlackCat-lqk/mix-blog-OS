@@ -144,6 +144,7 @@ onBeforeUnmount(() => {
   <div v-if="text" class="translation-layer">
     <section
       ref="panel"
+      v-reveal.self
       class="translation-panel"
       role="dialog"
       aria-label="划词翻译"
@@ -187,9 +188,7 @@ onBeforeUnmount(() => {
       <p v-if="overLimit" class="translation-error" role="alert">
         选中文字过长，请缩短后重试（最多 500 字节，约 160 个汉字）。
       </p>
-      <div v-else-if="loading" class="translation-loading" role="status">
-        <span></span>正在翻译所选文字…
-      </div>
+      <AppSkeleton v-else-if="loading" variant="text" :count="2" label="正在翻译所选文字…" />
       <div v-else-if="result" class="translation-result" aria-live="polite">
         <span class="translation-direction"
           >{{ translationLanguages[result.source] }} → {{ translationLanguages[result.target]
@@ -250,7 +249,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   color: var(--reader-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 .translation-header svg {
@@ -295,7 +294,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 7px;
   color: var(--reader-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .translation-actions select {
   min-width: 83px;
@@ -305,7 +304,7 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: var(--reader-paper);
   color: var(--reader-ink);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .translate-button {
@@ -314,7 +313,7 @@ onBeforeUnmount(() => {
   border-radius: 7px;
   background: #ad62371a;
   color: #bc6b3d;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -323,15 +322,14 @@ onBeforeUnmount(() => {
   cursor: default;
 }
 .translation-result,
-.translation-error,
-.translation-loading {
+.translation-error {
   margin-top: 13px;
   padding-top: 11px;
   border-top: 1px solid #92836b22;
 }
 .translation-direction {
   color: var(--reader-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 .translation-result p {
   margin: 7px 0 0;
@@ -342,28 +340,13 @@ onBeforeUnmount(() => {
 }
 .translation-error {
   color: #c27850;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
-}
-.translation-loading {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--reader-muted);
-  font-size: 11px;
-}
-.translation-loading > span {
-  width: 12px;
-  height: 12px;
-  border: 1px solid #92836b30;
-  border-top-color: #b87948;
-  border-radius: 50%;
-  animation: translation-spin 1s linear infinite;
 }
 .translation-note {
   margin-top: 12px;
   color: var(--reader-muted);
-  font-size: 9px;
+  font-size: 12px;
   opacity: 0.8;
 }
 .translation-note a {
@@ -374,15 +357,5 @@ button:focus-visible,
 select:focus-visible {
   outline: 2px solid #b87948;
   outline-offset: 3px;
-}
-@keyframes translation-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .translation-loading > span {
-    animation: none;
-  }
 }
 </style>

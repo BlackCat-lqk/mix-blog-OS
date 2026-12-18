@@ -32,6 +32,7 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
   <OsWindow
     v-if="isAdmin"
     v-model:minimized="minimized"
+    class="control-panel-window"
     :title="title"
     :icon="icon"
     :minimize-target="minimizeTarget"
@@ -43,7 +44,7 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
       <WindowSidebar v-model="selectedMenu" :items="menuItems" label="控制面板导航">
         <template #header>
           <div class="panel-brand">
-            <span class="panel-brand__icon" aria-hidden="true">▦</span>
+            <span class="panel-brand__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
             <div><strong>控制面板</strong><span>数据管理</span></div>
           </div>
           <div class="panel-account" :title="accountName">
@@ -71,8 +72,8 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
     width: 32px;
     height: 32px;
     border-radius: 9px;
-    background: #0067c0;
-    color: white;
+    background: var(--app-accent);
+    color: var(--app-on-accent);
     font-size: 24px;
   }
 
@@ -83,9 +84,16 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
   div > span {
     display: block;
     margin-top: 2px;
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.55;
   }
+}
+.panel-brand__icon svg { width: 20px; height: 20px; }
+.control-panel-window :deep(.os-window__content) { overflow-y: auto; }
+@container os-window (max-width: 560px) {
+  .panel-brand { padding: 8px; }
+  .panel-account { margin: 0 8px 8px; }
+  .control-panel-window :deep(.window-sidebar__header) { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; }
 }
 
 .panel-account {

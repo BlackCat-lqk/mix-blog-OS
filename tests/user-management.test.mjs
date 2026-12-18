@@ -242,6 +242,8 @@ test('桌面与应用总览仅向管理员显示控制面板，降权或退出�
     '@/components/Desktop/DesktopSidebar.vue': { default: {} },
     '@/components/Desktop/useDesktopWindows': { useDesktopWindows },
     '@/components/OsWindow/windowBounds': { windowBoundsKey: Symbol() },
+    '@/views/Weather/useWeather': { weatherKey: Symbol(), useWeather: () => ({ desktopEnabled: Vue.ref(false) }) },
+    '@/components/Desktop/DesktopWeatherCard.vue': { default: {} },
   }).default
   let bindings
   const setup = component.setup

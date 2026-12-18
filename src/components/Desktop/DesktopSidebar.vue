@@ -108,8 +108,8 @@ defineExpose({ getAppBounds })
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: var(--desktop-sidebar-width, 60px);
   border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 10px;
-  background: rgba(134, 164, 179, .05);
+  border-radius: 16px;
+  background: rgba(17, 26, 45, .5);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 4px 18px rgba(35, 24, 63, 0.12);

@@ -14,7 +14,7 @@ const returnToDesktop = () => router.replace({ name: 'home' })
 
 <style scoped>
 .login-page {
-  min-height: 100vh;
-  background: #aaaaaa;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 12% 12%, color-mix(in srgb, var(--app-accent) 15%, transparent), transparent 50%), var(--app-surface-soft);
 }
 </style>

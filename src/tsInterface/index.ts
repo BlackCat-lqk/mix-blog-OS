@@ -3,6 +3,9 @@
  */
 import type { Component } from 'vue'
 
+export type ThemeMode = 'system' | 'light' | 'dark'
+export type ResolvedTheme = 'light' | 'dark'
+
 export type ErrorStatusCode = 403 | 404 | 500
 
 export interface UserInfo {

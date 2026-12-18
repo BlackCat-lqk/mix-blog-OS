@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, onMounted } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import type { AppWindowProps } from '@/tsInterface/index'
 import OsWindow from '@/components/OsWindow/index.vue'
 import { profile, site, timeline } from './data'
-import { gsap } from 'gsap';
 
 withDefaults(defineProps<AppWindowProps>(), {
   title: '关于',
@@ -21,27 +20,9 @@ const progress = computed(() =>
   Math.min(100, Math.max(0, ((now.value - startTime) / (anniversaryTime - startTime)) * 100)),
 )
 
-// gsap动画
-const siteInfoContainer = ref<HTMLDivElement | null>(null)
-let ctx: gsap.Context | undefined
-const gsapAnimation = () => {
-  if(!siteInfoContainer.value) return
-  ctx = gsap.context(() => {
-    gsap.to('.site-intro__uptime', {
-      x: 0,
-      rotation: 360,
-      duration: 1,
-      stagger: 0.2
-    })
-  }, siteInfoContainer.value)
-}
-onMounted(() => {
-  gsapAnimation()
-})
 
 onUnmounted(() => {
   window.clearInterval(refreshTime)
-  ctx?.revert()
 })
 </script>
 
@@ -86,7 +67,7 @@ onUnmounted(() => {
 
           <div class="about-main">
             <section class="site-overview" aria-label="站点概览">
-              <div class="site-intro" ref="siteInfoContainer">
+              <div v-reveal class="site-intro">
                 <h2>{{ site.headline }} <span>{{ site.highlight }}</span></h2>
                 <p class="site-intro__uptime">
                   <span>站点已神奇地运行了</span>
@@ -132,7 +113,7 @@ onUnmounted(() => {
 
 <style scoped lang="scss">
 .about-window :deep(.os-window__content) {
-  background: #f7f8fa;
+  background: var(--app-surface-soft);
 
   &::before,
   &::after {
@@ -146,8 +127,8 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 0;
   container: about / inline-size;
-  color: #263246;
-  background: #f7f8fa;
+  color: var(--app-text);
+  background: var(--app-surface-soft);
 }
 
 .about-scroll {
@@ -155,7 +136,7 @@ onUnmounted(() => {
   min-width: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #c5ccd6 transparent;
+  scrollbar-color: var(--app-border) transparent;
 }
 
 .about-layout {
@@ -178,14 +159,14 @@ onUnmounted(() => {
   border: 1.5px solid transparent;
   border-radius: 26px;
   background:
-    linear-gradient(145deg, #f9fbff, #eef2ff 55%, #f2faff) padding-box,
+    var(--app-profile-gradient) padding-box,
     linear-gradient(135deg, #83d1ee, #b5b6f9 65%, #c8aff0) border-box;
-  box-shadow: 0 8px 24px #64748b12;
+  box-shadow: 0 8px 24px var(--app-text-secondary)12;
   overflow: hidden;
 
   &__text {
     padding: 30px 16px;
-    color: #23304b;
+    color: var(--app-text);
 
     h1 {
       font-size: 30px;
@@ -195,7 +176,7 @@ onUnmounted(() => {
 
     p {
       margin-top: 6px;
-      color: #64748b;
+      color: var(--app-text-secondary);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -223,11 +204,11 @@ onUnmounted(() => {
 
   li {
     padding: 3px 7px;
-    border: 1px solid #cfe4ee;
+    border: 1px solid var(--app-border);
     border-radius: 999px;
-    color: #256f91;
-    background: #f0f9ff;
-    font-size: 11px;
+    color: var(--app-accent);
+    background: var(--app-selected);
+    font-size: 12px;
     white-space: nowrap;
   }
 }
@@ -240,7 +221,7 @@ onUnmounted(() => {
   img {
     width: 100%;
     height: auto;
-    border: 2px solid #dce3ed;
+    border: 2px solid var(--app-border);
     border-radius: 10px;
   }
 }
@@ -255,9 +236,9 @@ onUnmounted(() => {
 .site-overview,
 .timeline {
   padding: 10px;
-  border: 1px solid #e3e8ef;
+  border: 1px solid var(--app-border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--app-surface);
 }
 
 .site-overview {
@@ -269,7 +250,7 @@ onUnmounted(() => {
 .site-intro,
 .anniversary,
 .timeline-entry {
-  border: 1px solid #e5e9f0;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
 }
 
@@ -290,7 +271,7 @@ onUnmounted(() => {
     line-height: 1.3;
 
     span {
-      color: #ea580c;
+      color: var(--app-warm);
     }
   }
 
@@ -307,7 +288,7 @@ onUnmounted(() => {
     white-space: nowrap;
 
     strong {
-      color: #ea580c;
+      color: var(--app-warm);
       font-size: clamp(30px, 4cqw, 54px);
       font-weight: 500;
       font-variant-numeric: tabular-nums;
@@ -321,7 +302,7 @@ onUnmounted(() => {
   min-width: 0;
   padding: 24px 14px 0;
   overflow: hidden;
-  background: linear-gradient(#fff4eb, #fff);
+  background: linear-gradient(var(--app-warm-soft), var(--app-surface));
 
   h2 {
     margin-bottom: 22px;
@@ -345,7 +326,7 @@ onUnmounted(() => {
   p {
     flex: 1;
     margin-bottom: 22px;
-    color: #526177;
+    color: var(--app-text-secondary);
     font-size: 12px;
     line-height: 1.9;
   }
@@ -353,7 +334,7 @@ onUnmounted(() => {
   &__progress {
     height: 8px;
     margin-inline: -14px;
-    background: #ffedd5;
+    background: var(--app-warm-soft);
 
     span {
       display: block;
@@ -392,13 +373,13 @@ onUnmounted(() => {
 
   time {
     display: inline-block;
-    color: #64748b;
+    color: var(--app-text-secondary);
     font-size: 0.85em;
     font-weight: 500;
   }
 
   p {
-    color: #526177;
+    color: var(--app-text-secondary);
     font-size: 12px;
     line-height: 1.9;
     overflow-wrap: anywhere;
@@ -454,5 +435,20 @@ onUnmounted(() => {
   .site-intro h2 {
     font-size: 28px;
   }
+}
+
+
+.about-layout { max-width: 1360px; margin-inline: auto; gap: 24px; }
+.profile-card { box-shadow: 0 8px 24px color-mix(in srgb, var(--app-text-secondary) 8%, transparent); }
+.profile-card__text p { white-space: normal; overflow: visible; font-size: 13px; font-weight: 400; line-height: 1.8; }
+.site-overview, .timeline { border-radius: 16px; padding: 16px; }
+.timeline__list { gap: 12px; }
+.timeline-entry { padding: 20px; border-radius: 12px; }
+.timeline-entry p, .anniversary p { font-size: 14px; line-height: 1.9; }
+.timeline-entry time { font-size: 12px; }
+@container about (max-width: 500px) {
+  .about-layout { padding: 16px; gap: 20px; }
+  .timeline-entry { padding: 16px; }
+  .site-overview, .timeline { padding: 12px; }
 }
 </style>

@@ -2,6 +2,8 @@
 defineProps<{ name: string }>()
 
 const paths: Record<string, string> = {
+  library: 'M4 4h4v16H4ZM12 4h4v16h-4ZM20 5l2 14',
+  headphones: 'M4 14v-3a8 8 0 0 1 16 0v3M4 12H3v7h4v-7ZM20 12h1v7h-4v-7Z',
   play: 'm9 5 11 7-11 7V5Z',
   pause: 'M8 5v14M16 5v14',
   previous: 'M5 5v14M19 5 8 12l11 7V5Z',

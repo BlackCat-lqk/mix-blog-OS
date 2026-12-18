@@ -37,25 +37,25 @@ const canGoBack = computed(() => Boolean(router.options.history.state.back))
 <style scoped lang="scss">
 .error-page {
   display: grid;
-  min-height: 100vh;
+  min-height: 100dvh;
   place-items: center;
   padding: 32px 20px;
-  background: linear-gradient(140deg, #f6f3fc, #edf3fb);
-  color: #342d45;
+  background: var(--app-page-gradient);
+  color: var(--app-text);
 
   &__card {
     width: min(540px, 100%);
     padding: 48px 28px;
-    border: 1px solid #fff;
+    border: 1px solid var(--app-border);
     border-radius: 24px;
-    background: rgba(255, 255, 255, 0.8);
+    background: var(--app-surface);
     box-shadow: 0 16px 48px rgba(71, 51, 111, 0.06);
     text-align: center;
   }
 
   &__code {
     margin-bottom: 20px;
-    color: #9270cd;
+    color: var(--app-accent);
     font-size: clamp(80px, 16vw, 128px);
     font-weight: 700;
     line-height: 1;
@@ -69,7 +69,7 @@ const canGoBack = computed(() => Boolean(router.options.history.state.back))
 
   &__description {
     margin-top: 16px;
-    color: #8a8198;
+    color: var(--app-text-secondary);
     font-size: 14px;
     line-height: 1.8;
   }
@@ -85,29 +85,29 @@ const canGoBack = computed(() => Boolean(router.options.history.state.back))
   a,
   button {
     padding: 10px 20px;
-    border: 1px solid #e4ddeb;
+    border: 1px solid var(--app-border);
     border-radius: 10px;
-    background: #fff;
-    color: #746185;
+    background: var(--app-surface);
+    color: var(--app-text-secondary);
     font: inherit;
     font-size: 13px;
     text-decoration: none;
     cursor: pointer;
     &:hover {
-      background: #f4effb;
+      background: var(--app-hover);
     }
     &:focus-visible {
-      outline: 2px solid #8d6ac6;
+      outline: 2px solid var(--app-accent);
       outline-offset: 3px;
     }
   }
 
   a.error-page__home {
-    border-color: #8b68c3;
-    background: #8b68c3;
-    color: #fff;
+    border-color: var(--app-accent);
+    background: var(--app-accent);
+    color: var(--app-on-accent);
     &:hover {
-      background: #7956b1;
+      filter: brightness(.92);
     }
   }
 }

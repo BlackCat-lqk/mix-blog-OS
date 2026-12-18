@@ -7,6 +7,7 @@ import type { AppWindowProps, SettingsNavigation, WindowSidebarItem } from '@/ts
 import personalizationIcon from '@/assets/setting/icons/personalization.svg'
 import accountIcon from '@/assets/setting/icons/user-solid.svg'
 import PersonalizationView from './components/PersonalizationView.vue'
+import AccountView from './components/AccountView.vue'
 import { useUserInfoStore } from '@/stores/userInfo.ts'
 import userIcon from '@/assets/icons/user.svg'
 
@@ -51,6 +52,7 @@ watch(
 <template>
   <OsWindow
     v-model:minimized="minimized"
+    class="settings-window"
     :title="title"
     :icon="icon"
     :minimize-target="minimizeTarget"
@@ -64,13 +66,13 @@ watch(
           <button
             class="setting-account"
             type="button"
-            aria-label="打开登录窗口"
-            @click="showLoginModal = true"
+            :aria-label="userStore.isAuthenticated ? '查看账户资料' : '打开登录窗口'"
+            @click="userStore.isAuthenticated ? selectedMenu = 'account' : showLoginModal = true"
           >
             <span class="setting-account__avatar">
               <img :src="userStore.data?.user?.avatar || userIcon" alt="" />
             </span>
-            <span class="setting-account__username">{{ username }}</span>
+            <span class="setting-account__details"><span class="setting-account__username">{{ username }}</span><small>{{ userStore.isAuthenticated ? '管理你的个人资料' : '登录，开启更多可能' }}</small></span>
           </button>
         </template>
       </WindowSidebar>
@@ -78,6 +80,7 @@ watch(
 
     <div class="setting-content">
       <PersonalizationView v-if="selectedMenu === 'personalization'" />
+      <AccountView v-else-if="selectedMenu === 'account' && userStore.isAuthenticated" />
     </div>
     <Login
       v-if="showLoginModal && !minimized && visible"
@@ -89,13 +92,22 @@ watch(
 </template>
 
 <style scoped lang="scss">
+.settings-window :deep(.os-window__content) { background: var(--app-window-background-color); color: var(--app-window-color); }
+.settings-window :deep(.os-window__content)::before, .settings-window :deep(.os-window__content)::after { display: none; }
 .setting-content {
   flex: 1;
   min-height: 0;
-  padding: 10px;
+  padding: 24px;
   overflow: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
+}
+.setting-account__details { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.setting-account__details small { color: var(--app-text-secondary); font-size: 12px; }
+@container os-window (max-width: 560px) {
+  .setting-content { padding: 16px 8px; }
+  .setting-account { margin-bottom: 0; padding: 8px; }
+  .setting-account__avatar { width: 36px; height: 36px; }
 }
 
 .setting-account {
@@ -113,7 +125,7 @@ watch(
   user-select: none;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.04);
+    background: var(--app-hover);
   }
 
   &:focus-visible {
@@ -143,7 +155,7 @@ watch(
   &__username {
     font-size: 13px;
     font-weight: 500;
-    color: #1e293b;
+    color: var(--app-window-color);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

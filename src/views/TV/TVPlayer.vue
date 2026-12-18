@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="tv-player" aria-label="视频播放器" @keydown.esc.stop="emit('close')">
+  <section v-reveal.self class="tv-player" aria-label="视频播放器" @keydown.esc.stop="emit('close')">
     <header class="player-header"><button ref="back" type="button" @click="emit('close')"><span aria-hidden="true">‹</span> 返回 TV</button><div><strong>{{ movie.title }}</strong><small>{{ movie.source === 'sample' ? '官方预告片 · Blender 开放电影' : '本地视频' }}</small></div><span class="player-quality">{{ movie.source === 'sample' ? '预告片' : '本地' }}</span></header>
     <div class="player-screen">
       <video ref="video" :src="movie.url" :poster="movie.poster || undefined" :aria-label="movie.title" controls playsinline preload="metadata" @loadedmetadata="loaded" @timeupdate="save()" @pause="save(true)" @ended="save(true, true)" @error="failed" @playing="loading = false" />
@@ -83,11 +83,28 @@ onBeforeUnmount(() => {
 <style scoped lang="scss">
 .tv-player { display: flex; flex: 1; flex-direction: column; min-height: 0; background: #080808; color: #f5f5f7; }
 .player-header { display: flex; align-items: center; gap: 14px; flex-shrink: 0; min-height: 66px; padding: 12px 22px; }
-.player-header button { display: flex; align-items: center; gap: 8px; border: 0; border-radius: 6px; padding: 6px 8px; background: #ffffff0c; color: #e9e9ed; cursor: pointer; font-size: 11px; }.player-header button > span { font-size: 23px; line-height: 1; }
-.player-header > div { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }.player-header strong { font-size: 13px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }.player-header small { color: #88888f; font-size: 9px; }.player-quality { font-size: 9px; color: #a4a4aa; border: 1px solid #ffffff30; padding: 2px 5px; border-radius: 3px; }
+.player-header button { display: flex; align-items: center; gap: 8px; border: 0; border-radius: 6px; padding: 6px 8px; background: #ffffff0c; color: #e9e9ed; cursor: pointer; font-size: 12px; }.player-header button > span { font-size: 23px; line-height: 1; }
+.player-header > div { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }.player-header strong { font-size: 13px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }.player-header small { color: #88888f; font-size: 12px; }.player-quality { font-size: 12px; color: #a4a4aa; border: 1px solid #ffffff30; padding: 2px 5px; border-radius: 3px; }
 .player-screen { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; background: #000; }.player-screen video { display: block; width: 100%; height: 100%; object-fit: contain; min-height: 0; }
-.player-loading { position: absolute; display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 20px; background: #000b; pointer-events: none; color: #ccc; font-size: 11px; }.player-loading span { width: 16px; height: 16px; border: 2px solid #ffffff40; border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; }
+.player-loading { position: absolute; display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 20px; background: #000b; pointer-events: none; color: #ccc; font-size: 12px; }.player-loading span { width: 16px; height: 16px; border: 2px solid #ffffff40; border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; }
 .player-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 30px; text-align: center; background: #101012ed; font-size: 12px; color: #b9b9c0; }.player-error button { padding: 8px 18px; border: 0; border-radius: 7px; background: #f5f5f7; color: #111; cursor: pointer; font-size: 12px; }
-.player-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 13px 22px; color: #77777f; font-size: 9px; }.player-footer a { color: #a4a4ab; text-decoration: none; }.player-hint { padding: 10px; text-align: center; color: #aaa; font-size: 11px; }button:focus-visible, a:focus-visible, video:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.player-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 13px 22px; color: #77777f; font-size: 12px; }.player-footer a { color: #a4a4ab; text-decoration: none; }.player-hint { padding: 10px; text-align: center; color: #aaa; font-size: 12px; }button:focus-visible, a:focus-visible, video:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @keyframes spin { to { transform: rotate(360deg); } }@media (prefers-reduced-motion: reduce) { .player-loading span { animation: none; } }
+
+
+.player-header { flex-wrap: wrap; padding: 12px 16px; }
+.player-header button { min-height: 40px; padding: 8px 12px; }
+.player-header strong { font-size: 14px; }
+.player-error p { max-width: 440px; line-height: 1.8; overflow-wrap: anywhere; }
+.player-error button { min-height: 40px; padding-inline: 20px; }
+.player-footer { padding: 14px 16px; line-height: 1.8; }
+</style>
+<style scoped>
+.tv-player { color: var(--app-text); background: var(--app-surface-soft); }
+.player-header button { color: var(--app-text); background: var(--app-input-bg); }
+.player-header small, .player-quality, .player-footer, .player-footer a, .player-hint { color: var(--app-text-secondary); }
+.player-quality { border-color: var(--app-border); }
+.player-screen { color-scheme: dark; color: #f5f5f7; }
+.player-error { color: #d0d0d8; }
+.player-header button:focus-visible, .player-footer a:focus-visible { outline-color: var(--app-accent); }
 </style>

@@ -193,7 +193,7 @@ const selectSearchResult = (event: KeyboardEvent) => {
               ></span>
               <span class="album-button__name" :title="album.name">{{ album.name }}</span>
             </button>
-            <p v-if="albumsLoading" class="gallery-sidebar__empty" role="status">正在加载图集…</p>
+            <AppSkeleton v-if="albumsLoading" :count="4" label="正在加载相簿…" />
             <p v-else-if="albumsError" class="gallery-sidebar__empty" role="alert">
               {{ albumsError }} <button type="button" @click="loadAlbums">重试</button>
             </p>
@@ -300,10 +300,7 @@ const selectSearchResult = (event: KeyboardEvent) => {
                 </button>
               </div>
             </form>
-            <div v-if="loading" class="gallery-content__empty" role="status">
-              <span class="photos-spinner"></span>
-              <p>正在加载照片…</p>
-            </div>
+            <AppSkeleton v-if="loading" variant="grid" :count="12" label="正在加载照片…" />
             <div v-else-if="error" class="gallery-content__empty" role="alert">
               <svg
                 viewBox="0 0 48 48"
@@ -321,6 +318,7 @@ const selectSearchResult = (event: KeyboardEvent) => {
             </div>
             <div
               v-else
+              v-reveal="displayedMedia"
               class="media-grid"
               :class="{ 'media-grid--compact': density === 'compact' }"
             >

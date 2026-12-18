@@ -83,6 +83,7 @@ const onFiles = (event: Event) => {
         @change="onFiles"
       />
     </header>
+    <div class="music-library__feature" aria-hidden="true"><div><span>YOUR DAILY SOUNDTRACK</span><strong>让此刻，有声有色。</strong><p>{{ source === 'local' ? '喜欢的旋律，就在你的收藏里。' : '发现下一首，想要单曲循环的歌。' }}</p></div><div class="music-library__vinyl"><i></i></div></div>
 
     <div class="music-library__body">
       <form
@@ -101,9 +102,7 @@ const onFiles = (event: Event) => {
         />
         <button v-if="source === 'online'" type="submit" :disabled="listLoading">搜索</button>
       </form>
-      <div v-if="source === 'online' && listLoading" class="music-library__empty" role="status">
-        正在加载曲库…
-      </div>
+      <AppSkeleton v-if="source === 'online' && listLoading" :count="6" label="正在加载曲库…" />
       <div v-else-if="source === 'online' && listError" class="music-library__empty" role="alert">
         <p>{{ listError }}</p>
         <button class="music-library__add" type="button" @click="emit('reload')">重试</button>
@@ -116,6 +115,7 @@ const onFiles = (event: Event) => {
           <p>可同时选择同名歌词和封面，自动匹配。</p></template
         >
         <p v-else>试试其他关键词，或稍后刷新曲库。</p>
+        <button v-if="source === 'local'" class="music-library__add" type="button" @click="fileInput?.click()"><MusicIcon name="plus" />选择本地音乐</button>
       </div>
       <p v-else-if="!filteredTracks.length" class="music-library__empty" role="status">
         没有找到相关歌曲
@@ -134,6 +134,7 @@ const onFiles = (event: Event) => {
       <ol
         v-if="filteredTracks.length && !(source === 'online' && (listLoading || listError))"
         class="music-library__list"
+        v-reveal="filteredTracks"
         aria-label="歌曲列表"
       >
         <li v-for="(track, index) in filteredTracks" :key="track.id">

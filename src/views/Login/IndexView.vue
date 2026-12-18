@@ -1,140 +1,68 @@
-<!--
-  Login IndexView — 登录页主入口
-  全屏暗色遮罩 + 登录 / 注册表单
--->
+<!-- Shared account dialog for the desktop and standalone account page. -->
 <template>
   <Teleport to="body">
-    <div v-if="props.visible" class="login-modal__overlay" @keydown.esc="close">
-      <div
-        class="login-modal__card-wrapper"
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="titleId"
-      >
-        <!-- 关闭按钮 -->
-        <button
-          class="login-modal__close"
-          type="button"
-          :disabled="loading || sendingCode"
-          aria-label="关闭弹窗"
-          @click="close"
-        >
-          <img :src="closeIcon" />
+    <div v-if="props.visible" class="login-modal__overlay" @keydown.esc="close" @keydown.tab="trapFocus">
+      <section ref="dialogElement" class="login-modal__card-wrapper" v-reveal.self role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="`${titleId}-description`">
+        <button class="login-modal__close" type="button" :disabled="loading || sendingCode" aria-label="关闭弹窗" @click="close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
         <div class="login-card" :class="{ 'login-card--register': isRegister }">
-          <!-- 品牌区域 -->
-          <div class="login-card__brand">
-            <!-- Logo：抽象 OS 图标 -->
-            <div class="login-card__logo" aria-hidden="true">
-              <img :src="logoIcon" alt="logo" />
+          <aside class="auth-story" aria-label="MIX OS 简介">
+            <div class="auth-brand"><span class="auth-brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="2" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="2" fill="currentColor" opacity=".55"/><rect x="3" y="14" width="7" height="7" rx="2" fill="currentColor" opacity=".55"/><rect x="14" y="14" width="7" height="7" rx="2" fill="currentColor"/></svg></span><span>MIX <b>OS</b></span></div>
+            <div class="auth-story__copy"><p class="auth-story__eyebrow">A LITTLE SPACE, ALL YOURS.</p><p class="auth-story__title">把喜欢的日常，<br />安放在这里。</p><p class="auth-story__description">听一首歌，读几页书。<br />在自己的节奏里，发现生活的小美好。</p></div>
+            <div class="auth-art" aria-hidden="true">
+              <div class="auth-art__halo"></div>
+              <div class="mini-desktop">
+                <div class="mini-desktop__bar"><span></span><span></span><span></span><i>MIX OS</i></div>
+                <div class="mini-desktop__screen"><div class="mini-desktop__orb"></div><div class="mini-desktop__greeting"><span>MAKE ROOM FOR JOY</span><strong>今天，也要有好心情。</strong></div><div class="mini-dock"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 17V5l11-2v12M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v15c-3-1-6-1-9 1-3-2-6-2-9-1Zm9 1v15"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg></span></div></div>
+              </div>
+              <div class="mini-note"><span class="mini-note__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14v-3a8 8 0 0 1 16 0v3M4 12H3v7h4v-7ZM20 12h1v7h-4v-7Z"/></svg></span><div><strong>留一点时间，给喜欢。</strong><span>Enjoy your everyday</span></div><span class="mini-note__waves"><i></i><i></i><i></i><i></i></span></div>
+              <div class="mini-spark"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 2c0 9-5 14-14 14 9 0 14 5 14 14 0-9 5-14 14-14C21 16 16 11 16 2Z"/></svg></div>
             </div>
-          </div>
-          <!-- 表单 -->
+            <footer class="auth-story__footer"><span class="auth-story__dot"></span>音乐 · 阅读 · 灵感 · 日常</footer>
+          </aside>
           <div class="login-card__body">
-            <h2 :id="titleId" class="login-card__title">
-              {{ isRegister ? "用户注册" : "用户登录" }}
-            </h2>
-            <form class="login-form" @submit.prevent="handleSubmit" novalidate>
-              <!-- 帐号 -->
-              <LoginInput
-                v-model="form.email"
-                label="邮箱账号"
-                type="email"
-                inputmode="email"
-                autocomplete="email"
-                placeholder="请输入邮箱帐号"
-                :error="errors.email"
-                :disabled="loading || sendingCode"
-                :icon="iconEmail"
-                @blur="validateField('email')"
-                @update:model-value="revalidateField('email')"
-              />
+            <div class="auth-form-brand"><span aria-hidden="true">M</span>MIX OS <small>账户</small></div>
+            <header class="auth-heading" v-reveal="isRegister">
+              <p>{{ isRegister ? 'YOUR STORY STARTS HERE' : 'GOOD TO SEE YOU AGAIN' }}</p>
+              <h2 :id="titleId" class="login-card__title">{{ isRegister ? '创建你的账号' : '欢迎回来' }}</h2>
+              <span :id="`${titleId}-description`">{{ isRegister ? '从这里开始，遇见更多日常的可能。' : '使用邮箱和密码，回到你的桌面。' }}</span>
+            </header>
+            <form class="login-form" :aria-busy="loading" @submit.prevent="handleSubmit" novalidate>
+              <LoginInput v-model="form.email" label="邮箱地址" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" :error="errors.email" :disabled="loading || sendingCode" @blur="validateField('email')" @update:model-value="revalidateField('email')">
+                <template #icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></template>
+              </LoginInput>
               <div v-if="isRegister" class="email-verification">
-                <LoginInput
-                  v-model="form.verificationCode"
-                  label="邮箱验证码"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  placeholder="请输入邮件中的 6 位验证码"
-                  :maxlength="6"
-                  :error="errors.verificationCode"
-                  :disabled="loading"
-                  :icon="iconEmail"
-                  @blur="validateField('verificationCode')"
-                  @update:model-value="revalidateField('verificationCode')"
-                />
-                <button class="email-verification__send" type="button" :disabled="loading || sendingCode || codeRemaining > 0" @click="sendCode">
-                  {{ sendingCode ? '发送中…' : codeRemaining > 0 ? `${codeRemaining} 秒后重发` : '发送验证码' }}
-                </button>
+                <LoginInput v-model="form.verificationCode" label="邮箱验证码" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码" :maxlength="6" :error="errors.verificationCode" :disabled="loading" @blur="validateField('verificationCode')" @update:model-value="revalidateField('verificationCode')">
+                  <template #icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9S4 17 4 12V6Z"/><path d="m8 12 3 3 5-6"/></svg></template>
+                </LoginInput>
+                <button class="email-verification__send" type="button" :disabled="loading || sendingCode || codeRemaining > 0" @click="sendCode">{{ sendingCode ? '发送中…' : codeRemaining > 0 ? `${codeRemaining} 秒后重发` : '获取验证码' }}</button>
                 <p v-if="codeError && codeError !== errors.email" class="login-form__error" role="alert">{{ codeError }}</p>
                 <p v-else-if="codeMessage" class="login-form__success" role="status">{{ codeMessage }}</p>
               </div>
-              <LoginInput
-                v-if="isRegister"
-                v-model="form.userName"
-                label="用户名"
-                autocomplete="username"
-                placeholder="仅支持中文、英文和数字"
-                :error="errors.userName"
-                :disabled="loading"
-                :icon="iconAccount"
-                @blur="validateField('userName')"
-                @update:model-value="revalidateField('userName')"
-              />
-              <!-- 密码 -->
-              <LoginInput
-                v-model="form.password"
-                label="密码"
-                type="password"
-                :autocomplete="isRegister ? 'new-password' : 'current-password'"
-                placeholder="至少 4 位，支持英文、数字和半角特殊字符"
-                :error="errors.password"
-                :disabled="loading"
-                :icon="iconPassword"
-                @blur="validateField('password')"
-                @update:model-value="revalidateField('password')"
-              />
-              <p v-if="submitError" class="login-form__error" role="alert">{{ submitError }}</p>
-              <p v-if="successMessage" class="login-form__success" role="status">
-                {{ successMessage }}
-              </p>
-              <div class="login-register">
-                <!-- 注册按钮 -->
-                <button
-                  type="button"
-                  class="login-form__register"
-                  :disabled="loading || sendingCode"
-                  @click.stop="switchMode"
-                >
-                  {{ isRegister ? "返回登录" : "注 册" }}
-                </button>
-                <!-- 提交按钮 -->
-                <button
-                  type="submit"
-                  class="login-form__submit"
-                  :class="{ 'login-form__submit--loading': loading }"
-                  :disabled="loading || sendingCode"
-                >
-                  {{ loading ? "提交中…" : isRegister ? "注 册" : "登 录" }}
-                </button>
-              </div>
+              <LoginInput v-if="isRegister" v-model="form.userName" label="用户名" autocomplete="username" placeholder="起一个喜欢的名字" hint="支持中文、英文和数字" :error="errors.userName" :disabled="loading" @blur="validateField('userName')" @update:model-value="revalidateField('userName')">
+                <template #icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></template>
+              </LoginInput>
+              <LoginInput v-model="form.password" label="密码" type="password" :autocomplete="isRegister ? 'new-password' : 'current-password'" :placeholder="isRegister ? '设置登录密码' : '请输入密码'" :hint="isRegister ? '至少 4 位，支持英文、数字和半角特殊字符' : ''" :error="errors.password" :disabled="loading" @blur="validateField('password')" @update:model-value="revalidateField('password')">
+                <template #icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></template>
+              </LoginInput>
+              <p v-if="submitError" class="login-form__error login-form__message" role="alert">{{ submitError }}</p>
+              <p v-if="successMessage" class="login-form__success login-form__message" role="status">{{ successMessage }}</p>
+              <button type="submit" class="login-form__submit" :disabled="loading || sendingCode"><span v-if="loading" class="auth-spinner" aria-hidden="true"></span>{{ loading ? '正在提交…' : isRegister ? '创建账号' : '登录' }}<svg v-if="!loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
             </form>
+            <div class="login-register"><span>{{ isRegister ? '已经有账号了？' : '还没有账号？' }}</span><button type="button" class="login-form__register" :disabled="loading || sendingCode" @click.stop="switchMode">{{ isRegister ? '返回登录' : '创建账号' }}</button></div>
+            <p class="auth-form-note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V5a3 3 0 0 1 6 0v3"/></svg>{{ isRegister ? '邮箱验证完成后，即可使用账号登录' : '你的日常，从这一刻继续' }}</p>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   </Teleport>
 </template>
 <script setup lang="ts">
-import { computed, ref, reactive, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, reactive, useId, watch } from "vue";
 import { useUserInfoStore } from "@/stores/userInfo.ts";
-import logoIcon from "@/assets/icons/logo-light.svg";
 import { loginUserApi, registerUserApi } from "@/server/user.ts";
-import iconAccount from "@/assets/icons/user.png";
-import iconPassword from "@/assets/icons/password.png";
-import iconEmail from "@/assets/icons/email.png";
 import LoginInput from "./components/LoginInput.vue";
-import closeIcon from "@/assets/icons/close-light.svg";
 import { useEmailVerification } from "@/composables/useEmailVerification";
 import {
   validateEmail,
@@ -153,6 +81,25 @@ const props = defineProps({
 });
 const userInfoStore = useUserInfoStore();
 const titleId = useId();
+const dialogElement = ref<HTMLElement>();
+let previousFocus: HTMLElement | null = null;
+const restoreFocus = () => { if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); previousFocus = null; };
+const trapFocus = (event: KeyboardEvent) => {
+  const controls = dialogElement.value?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])');
+  if (!controls?.length) return;
+  const first = controls[0]!;
+  const last = controls[controls.length - 1]!;
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+};
+watch(() => props.visible, async visible => {
+  if (!visible) { restoreFocus(); return; }
+  if (typeof document === 'undefined') return;
+  previousFocus = document.activeElement as HTMLElement | null;
+  await nextTick();
+  if (props.visible) dialogElement.value?.querySelector('input')?.focus({ preventScroll: true });
+}, { immediate: true, flush: 'post' });
+onBeforeUnmount(restoreFocus);
 // ---- 表单状态 ----
 const isRegister = ref(false);
 const form = reactive({ email: "", userName: "", password: "", verificationCode: "" });
@@ -267,195 +214,4 @@ const close = () => {
   emit("close", false);
 };
 </script>
-<style scoped lang="scss">
-.email-verification { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
-.email-verification > p { grid-column: 1 / -1; }
-.email-verification__send { margin-top: 24px; height: 48px; padding: 0 12px; border: 1px solid #0067c0; border-radius: 10px; background: #0067c0; color: white; font-size: 12px; white-space: nowrap; cursor: pointer; }
-.email-verification__send:disabled { opacity: .5; cursor: default; }
-.email-verification__send:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
-@media (max-width: 420px) {
-  .email-verification { grid-template-columns: minmax(0, 1fr); }
-  .email-verification__send { margin-top: 0; height: 40px; }
-}
-// 公共变量
-$card-bg: #181818;
-$card-border: rgba(255, 255, 255, 0.1);
-$card-shadow:
-  0 0 0 1px rgba(255, 255, 255, 0.05),
-  0 4px 24px rgba(0, 0, 0, 0.3),
-  0 0 80px rgba(0, 103, 192, 0.08);
-$text-primary: #f1f5f9;
-$text-secondary: #94a3b8;
-$divider: rgba(255, 255, 255, 0.08);
-$mainRadius: 20px;
-$primary: #0067c0;
-$primary-hover: #0053a0;
-$primary-active: #004080;
-$primary-glow: rgba(0, 103, 192, 0.3);
-$text: #e5e7eb;
-$spinner-color: rgba(255, 255, 255, 0.3);
-$spinner-accent: #fff;
-$radius: 10px;
-
-.login-card {
-  width: 100%;
-  max-width: 420px;
-  padding: 36px 32px 32px;
-  border-radius: $mainRadius;
-  border: 1px solid $card-border;
-  background: $card-bg;
-  box-shadow: $card-shadow;
-
-  // ---- 品牌区域 ----
-  &__brand {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-  // ---- Logo ----
-  &__logo {
-    width: 128px;
-    color: #60a5fa;
-    margin-bottom: 4px;
-  }
-  // ---- 表单区域 ----
-  &__body {
-    width: 100%;
-  }
-  &__title {
-    margin: 12px 0 24px;
-    color: $text-primary;
-    font-size: 20px;
-    text-align: center;
-  }
-  &--register {
-    padding-top: 24px;
-
-    .login-card__logo {
-      width: 80px;
-    }
-
-    .login-form {
-      gap: 20px;
-    }
-  }
-}
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  &__error,
-  &__success {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-  &__error {
-    color: #f87171;
-  }
-  &__success {
-    color: #86efac;
-  }
-  // ---- 提交按钮 ----
-  &__submit,
-  &__register {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 48px;
-    margin-top: 6px;
-    padding: 0 24px;
-    border: none;
-    border-radius: $radius;
-    background: $primary;
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    cursor: pointer;
-    user-select: none;
-
-    &:hover:not(:disabled) {
-      background: $primary-hover;
-      box-shadow: 0 4px 20px $primary-glow;
-    }
-
-    &:active:not(:disabled) {
-      background: $primary-active;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #60a5fa;
-      outline-offset: 2px;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-  &__register {
-    background-color: #00361a;
-  }
-}
-.login-register {
-  display: flex;
-  gap: 20px;
-}
-.login-modal {
-  // ---- overlay ----
-  &__overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    background: rgba(0, 0, 0, 0.55);
-  }
-
-  // ---- card wrapper ----
-  &__card-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 420px;
-    max-height: 100%;
-    overflow-y: auto;
-    background: rgba(0, 0, 0, 0.35);
-    border-radius: 20px;
-  }
-
-  // ---- 关闭按钮 ----
-  &__close {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: none;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
-    cursor: pointer;
-    &:hover {
-      background: rgba(255, 255, 255, 0.15);
-    }
-    img {
-      width: 24px;
-      height: 24px;
-    }
-  }
-}
-</style>
+<style scoped lang="scss" src="./auth.scss"></style>

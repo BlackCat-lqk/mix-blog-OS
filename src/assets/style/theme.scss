@@ -1,11 +1,63 @@
-:root{
-  --app-window-background-color: #f3f3f3;
-  --app-window-color: #000;
-  --app-window-header-option-bg: #EAEAEA;
+:root {
+  color-scheme: light;
+  --app-window-background-color: #f1f4f9;
+  --app-window-color: #19283f;
+  --app-window-header-option-bg: #eaeaea;
+  --app-surface: #ffffff;
+  --app-surface-soft: #f7f8fa;
+  --app-text: #1e293b;
+  --app-text-secondary: #526176;
+  --app-border: #dce4ef;
+  --app-accent: #2563eb;
+  --app-on-accent: #ffffff;
+  --app-selected: #e5efff;
+  --app-hover: #f0f4fa;
+  --app-success: #217849;
+  --app-danger: #c23434;
+  --app-warm: #b94d13;
+  --app-warm-soft: #fff0df;
+  --app-window-edge: #ffffffbf;
+  --app-input-bg: #f4f6f9;
+  --app-icon-filter: brightness(0) saturate(100%);
+  --app-profile-gradient: linear-gradient(145deg, #f9fbff, #eef2ff 55%, #f2faff);
+  --app-page-gradient: linear-gradient(140deg, #f6f3fc, #edf3fb);
+  --app-radius-sm: 8px;
+  --app-radius-md: 12px;
+  --app-radius-lg: 18px;
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-6: 24px;
+  --app-space-8: 32px;
+  --app-shadow: 0 24px 80px #14213d26, 0 2px 8px #14213d0d;
+  --app-motion-fast: 160ms;
+  --app-motion-normal: 240ms;
+  --app-ease: cubic-bezier(.2, .8, .2, 1);
 }
 
-[data-theme='dark']{
-  --app-window-background-color: #1d1b1b;
-  --app-window-color: #fff;
+[data-theme='dark'] {
+  color-scheme: dark;
+  --app-window-background-color: #191f2b;
+  --app-window-color: #edf2fa;
   --app-window-header-option-bg: #2d2d2d;
+  --app-surface: #212936;
+  --app-surface-soft: #1b2330;
+  --app-text: #ececf2;
+  --app-text-secondary: #b3bfd0;
+  --app-border: #3c485b;
+  --app-accent: #80b7ff;
+  --app-on-accent: #10233f;
+  --app-selected: #243e60;
+  --app-hover: #30343e;
+  --app-success: #80d8a4;
+  --app-danger: #ff9494;
+  --app-warm: #ffb77e;
+  --app-warm-soft: #483125;
+  --app-window-edge: #242428bf;
+  --app-input-bg: #303036;
+  --app-icon-filter: brightness(0) invert(1);
+  --app-profile-gradient: linear-gradient(145deg, #24313e, #2e2c45 55%, #21363c);
+  --app-page-gradient: linear-gradient(140deg, #20202b, #1c2936);
+  --app-shadow: 0 24px 80px #0006, 0 2px 8px #0003;
 }

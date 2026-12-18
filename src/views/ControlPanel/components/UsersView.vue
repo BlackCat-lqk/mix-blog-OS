@@ -114,7 +114,7 @@ onBeforeUnmount(() => dialog.value?.close())
 </script>
 
 <template>
-  <section class="users" aria-label="用户管理">
+  <section v-reveal.self class="users" aria-label="用户管理">
     <header class="users__header">
       <div>
         <p class="users__breadcrumb">控制面板 / 用户管理</p>
@@ -164,7 +164,7 @@ onBeforeUnmount(() => dialog.value?.close())
             <th scope="col">操作</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-reveal="users">
           <tr v-for="user in users" :key="user._id">
             <td>
               <div class="user-identity">
@@ -212,9 +212,7 @@ onBeforeUnmount(() => dialog.value?.close())
           </tr>
         </tbody>
       </table>
-      <div v-if="loading" class="users__empty" role="status">
-        <span class="loading-ring" />正在加载用户…
-      </div>
+      <AppSkeleton v-if="loading" :count="6" label="正在加载用户…" />
       <div v-else-if="error" class="users__empty" role="alert">
         <strong>暂时无法加载用户</strong>
         <p>{{ error }}</p>
@@ -256,7 +254,7 @@ onBeforeUnmount(() => dialog.value?.close())
       </div>
     </footer>
 
-    <dialog
+    <dialog v-dialog-motion
       ref="dialog"
       class="user-dialog"
       :aria-labelledby="titleId"
@@ -375,7 +373,7 @@ onBeforeUnmount(() => dialog.value?.close())
   }
   &__breadcrumb {
     margin-bottom: 12px;
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.5;
   }
   h1 {
@@ -404,7 +402,7 @@ onBeforeUnmount(() => dialog.value?.close())
     padding: 9px 12px;
     border-radius: 8px;
     background: #21865718;
-    color: #218657;
+    color: var(--app-success);
   }
   &__table-wrap {
     flex: 1;
@@ -551,7 +549,7 @@ tbody tr:hover {
   height: 34px;
   border-radius: 50%;
   background: #0067c01a;
-  color: #2b83d0;
+  color: var(--app-accent);
   font-size: 15px;
   font-weight: 600;
 }
@@ -560,14 +558,14 @@ tbody tr:hover {
   margin-top: 3px;
   opacity: 0.55;
   overflow-wrap: anywhere;
-  font-size: 11px;
+  font-size: 12px;
 }
 .self-badge {
   margin-left: 6px;
   padding: 1px 5px;
   border-radius: 4px;
   background: #8882;
-  font-size: 10px;
+  font-size: 12px;
 }
 .status-badge {
   display: inline-block;
@@ -578,7 +576,7 @@ tbody tr:hover {
 }
 .status-badge--active {
   background: #21865718;
-  color: #26955e;
+  color: var(--app-success);
 }
 .user-date {
   white-space: nowrap;
@@ -593,33 +591,15 @@ tbody tr:hover {
   padding: 2px 0;
   border: none;
   background: transparent;
-  color: #2b83d0;
+  color: var(--app-accent);
   font-size: 12px;
 }
 .row-actions .danger-text {
-  color: #d34b4b;
+  color: var(--app-danger);
 }
 .empty-icon {
   font-size: 32px;
   opacity: 0.3;
-}
-.loading-ring {
-  width: 22px;
-  height: 22px;
-  border: 2px solid #8883;
-  border-top-color: #0067c0;
-  border-radius: 50%;
-  animation: spin 800ms linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .loading-ring {
-    animation: none;
-  }
 }
 .sr-only {
   position: absolute;
@@ -665,7 +645,7 @@ tbody tr:hover {
   }
   &__error {
     margin: 0 24px 16px;
-    color: #d34b4b;
+    color: var(--app-danger);
     font-size: 12px;
   }
 }
@@ -693,16 +673,29 @@ tbody tr:hover {
     gap: 16px;
   }
   &__hint {
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.6;
   }
 }
 .required {
-  color: #d34b4b;
+  color: var(--app-danger);
 }
 .delete-hint {
   margin-top: 12px;
   opacity: 0.6;
   font-size: 12px;
 }
+
+
+.users { padding: 24px; overflow-y: auto; min-height: 0; flex: 1; }
+.users__breadcrumb, .users__description, .users__empty > p, .users__pagination > span, .user-email, .user-date, .delete-hint { opacity: 1; color: var(--app-text-secondary); }
+.users__toolbar { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface-soft); }
+.users__table-wrap { flex-shrink: 0; min-height: 220px; border-color: var(--app-border); }
+.primary-button, .secondary-button, .danger-button { min-height: 40px; font-size: 13px; border-radius: 8px; }
+.primary-button { color: var(--app-on-accent); background: var(--app-accent); }
+input, select, textarea { min-height: 40px; border-color: var(--app-border); background: var(--app-input-bg); font-size: 14px; }
+th { background: var(--app-surface-soft); }
+tbody tr:hover { background: var(--app-hover); }
+.row-actions button { min-height: 32px; }
+@container os-window (max-width: 560px) { .users { padding: 16px; } .users__toolbar { padding: 12px; } }
 </style>

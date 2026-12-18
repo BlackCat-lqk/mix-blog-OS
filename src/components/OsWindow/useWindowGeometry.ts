@@ -1,7 +1,8 @@
-import { ref, computed, inject, onUnmounted } from 'vue'
+import { ref, computed, inject, onUnmounted, watch } from 'vue'
 import { windowBoundsKey } from './windowBounds'
 
 let cascadeIndex = 0
+let openWindowCount = 0
 const CASCADE_OFFSET = 30
 const CASCADE_MAX = 10
 
@@ -29,20 +30,34 @@ export function useWindowGeometry() {
   const width = ref(Math.min(960, Math.max(MIN_WIDTH, bounds.value.width)))
   const height = ref(Math.min(540, Math.max(MIN_HEIGHT, bounds.value.height)))
   const offset = getCascadeOffset()
+  openWindowCount++
   // 首次渲染前确定位置，避免挂载后再移动窗口。
   const left = ref(
-    Math.min(
-      bounds.value.left + bounds.value.width - MIN_VISIBLE,
-      bounds.value.left + Math.max(0, (bounds.value.width - width.value) / 2) + offset,
+    bounds.value.left + Math.min(
+      Math.max(0, bounds.value.width - width.value),
+      Math.max(0, (bounds.value.width - width.value) / 2) + offset,
     ),
   )
-  const top = ref(bounds.value.top + Math.max(0, (bounds.value.height - height.value) / 2) + offset)
+  const top = ref(bounds.value.top + Math.min(
+    Math.max(0, bounds.value.height - height.value),
+    Math.max(0, (bounds.value.height - height.value) / 2) + offset,
+  ))
   const savedRect = ref({
     left: left.value,
     top: top.value,
     width: width.value,
     height: height.value,
   })
+  const fitWorkspace = () => {
+    const area = bounds.value
+    width.value = Math.min(width.value, area.width)
+    height.value = Math.min(height.value, area.height)
+    left.value = Math.max(area.left, Math.min(left.value, area.left + area.width - width.value))
+    top.value = Math.max(area.top, Math.min(top.value, area.top + area.height - height.value))
+  }
+  watch(bounds, (area) => {
+    if (area.width > 640) fitWorkspace()
+  }, { flush: 'sync' })
 
   // ---- drag state ----
   const dragging = ref(false)
@@ -80,7 +95,8 @@ export function useWindowGeometry() {
   const clampTop = (value: number) => Math.max(bounds.value.top, value)
 
   const windowStyle = computed(() => {
-    if (isMaximized.value) {
+    // Small workspaces use the entire available area, including after a viewport resize.
+    if (isMaximized.value || bounds.value.width <= 640) {
       return {
         transform: `translate(${bounds.value.left}px, ${bounds.value.top}px)`,
         width: `${bounds.value.width}px`,
@@ -101,6 +117,7 @@ export function useWindowGeometry() {
       top.value = s.top
       width.value = s.width
       height.value = s.height
+      fitWorkspace()
       isMaximized.value = false
     } else {
       savedRect.value = {
@@ -307,6 +324,8 @@ export function useWindowGeometry() {
   }
 
   onUnmounted(() => {
+    // 最后一个窗口关闭后，下次打开从工作区中央重新开始层叠。
+    if (--openWindowCount === 0) cascadeIndex = 0
     if (rafId) cancelAnimationFrame(rafId)
     pendingEvent = null
     stopTracking()
