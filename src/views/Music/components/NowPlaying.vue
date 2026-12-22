@@ -50,10 +50,16 @@ const onAsset = (event: Event, kind: 'lyrics' | 'cover') => {
   input.value = ''
 }
 const { following, resume, browse, onKeydown } = useLyricScroll(
-  lyricsBody, activeLyric, () => props.visible,
-  () => [props.track?.lyrics, props.lyricsLoading, props.lyricsError], () => props.track?.id,
+  lyricsBody,
+  activeLyric,
+  () => props.visible,
+  () => [props.track?.lyrics, props.lyricsLoading, props.lyricsError],
+  () => props.track?.id,
 )
-function seekLyric(time: number) { void resume(); emit('seek', time) }
+function seekLyric(time: number) {
+  void resume()
+  emit('seek', time)
+}
 </script>
 
 <template>
@@ -93,8 +99,18 @@ function seekLyric(time: number) { void resume(); emit('seek', time) }
     </header>
 
     <div class="now-playing__lyrics-header">
-      <span>{{ track?.lyrics.lines.length ? '同步歌词' : '歌词' }}<small v-if="track?.lyrics.lines.length">点击任意一句跳转播放</small></span>
-      <button v-if="!following && track?.lyrics.lines.length" type="button" class="now-playing__follow" @click="resume">回到当前歌词</button>
+      <span
+        >{{ track?.lyrics.lines.length ? '同步歌词' : '歌词'
+        }}<small v-if="track?.lyrics.lines.length">点击任意一句跳转播放</small></span
+      >
+      <button
+        v-if="!following && track?.lyrics.lines.length"
+        type="button"
+        class="now-playing__follow"
+        @click="resume"
+      >
+        回到当前歌词
+      </button>
       <button
         v-if="track?.source !== 'online'"
         type="button"
@@ -112,37 +128,49 @@ function seekLyric(time: number) { void resume(); emit('seek', time) }
         @change="onAsset($event, 'lyrics')"
       />
     </div>
-    <div ref="lyricsBody" class="now-playing__lyrics" :class="{ 'now-playing__lyrics--synced': track?.lyrics.lines.length && !lyricsLoading && !lyricsError }" role="region" tabindex="0" aria-label="歌曲歌词" @wheel.passive="browse" @touchstart.passive="browse" @keydown="onKeydown">
+    <div
+      ref="lyricsBody"
+      class="now-playing__lyrics"
+      :class="{
+        'now-playing__lyrics--synced': track?.lyrics.lines.length && !lyricsLoading && !lyricsError,
+      }"
+      role="region"
+      tabindex="0"
+      aria-label="歌曲歌词"
+      @wheel.passive="browse"
+      @touchstart.passive="browse"
+      @keydown="onKeydown"
+    >
       <div data-lyrics-content class="now-playing__lyrics-content">
-      <AppSkeleton v-if="lyricsLoading" variant="text" :count="4" label="正在加载歌词…" />
-      <div v-else-if="lyricsError" role="alert">
-        {{ lyricsError }} <button type="button" @click="emit('retryLyrics')">重试</button>
-      </div>
-      <template v-else-if="track?.lyrics.lines.length">
-        <button
-          v-for="(line, index) in track.lyrics.lines"
-          :key="index"
-          class="now-playing__lyric"
-          :class="{ 'now-playing__lyric--active': activeLyric === index }"
-          type="button"
-          :aria-current="activeLyric === index ? 'true' : undefined"
-          :aria-label="`跳转到 ${formatTime(line.time)}，${line.text || '间奏'}`"
-          @click="seekLyric(line.time)"
-        >
-          {{ line.text || '♪' }}
-        </button>
-      </template>
-      <p v-else-if="track?.lyrics.text" class="now-playing__plain">{{ track.lyrics.text }}</p>
-      <div v-else class="now-playing__no-lyrics">
-        <p>{{ track ? '在旋律里，慢慢听' : '音乐与歌词，即将在这里相遇' }}</p>
-        <span>{{
-          track?.source === 'online'
-            ? '这首歌曲暂无歌词'
-            : track
-              ? '导入 LRC 歌词，跟随音乐同步显示'
-              : '选择一首喜欢的歌曲'
-        }}</span>
-      </div>
+        <AppSkeleton v-if="lyricsLoading" variant="text" :count="4" label="正在加载歌词…" />
+        <div v-else-if="lyricsError" role="alert">
+          {{ lyricsError }} <button type="button" @click="emit('retryLyrics')">重试</button>
+        </div>
+        <template v-else-if="track?.lyrics.lines.length">
+          <button
+            v-for="(line, index) in track.lyrics.lines"
+            :key="index"
+            class="now-playing__lyric"
+            :class="{ 'now-playing__lyric--active': activeLyric === index }"
+            type="button"
+            :aria-current="activeLyric === index ? 'true' : undefined"
+            :aria-label="`跳转到 ${formatTime(line.time)}，${line.text || '间奏'}`"
+            @click="seekLyric(line.time)"
+          >
+            {{ line.text || '♪' }}
+          </button>
+        </template>
+        <p v-else-if="track?.lyrics.text" class="now-playing__plain">{{ track.lyrics.text }}</p>
+        <div v-else class="now-playing__no-lyrics">
+          <p>{{ track ? '在旋律里，慢慢听' : '音乐与歌词，即将在这里相遇' }}</p>
+          <span>{{
+            track?.source === 'online'
+              ? '这首歌曲暂无歌词'
+              : track
+                ? '导入 LRC 歌词，跟随音乐同步显示'
+                : '选择一首喜欢的歌曲'
+          }}</span>
+        </div>
       </div>
     </div>
 
@@ -166,8 +194,7 @@ function seekLyric(time: number) { void resume(); emit('seek', time) }
         />
       </label>
       <div class="now-playing__times">
-        <span>{{ formatTime(currentTime) }}</span
-        ><span>{{ formatTime(duration) }}</span>
+        <span>{{ formatTime(currentTime) }}</span><span>{{ formatTime(duration) }}</span>
       </div>
       <div class="now-playing__controls">
         <button

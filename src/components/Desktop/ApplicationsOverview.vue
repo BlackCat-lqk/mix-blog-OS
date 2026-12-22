@@ -51,7 +51,13 @@ onBeforeUnmount(() => {
   >
     <div class="applications-overview__content" @click.self="emit('close')">
       <label class="applications-overview__search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
           <circle cx="10.5" cy="10.5" r="7.5" />
           <path d="m16 16 5 5" />
         </svg>
@@ -67,7 +73,12 @@ onBeforeUnmount(() => {
         />
       </label>
 
-      <div v-reveal="query" class="applications-overview__grid" aria-label="应用列表" @click.self="emit('close')">
+      <div
+        v-reveal="query"
+        class="applications-overview__grid"
+        aria-label="应用列表"
+        @click.self="emit('close')"
+      >
         <button
           v-for="app in filteredApps"
           :key="app.enName"
@@ -226,13 +237,29 @@ onBeforeUnmount(() => {
   }
 }
 
-
-.applications-overview__search { border-radius: 16px; background: #172239b3; }
-.applications-overview__item { border-radius: 16px; }
-.applications-overview__item:hover { background: #ffffff1f; }
-.applications-overview__empty { max-width: 480px; margin-inline: auto; padding: 32px; border: 1px dashed #ffffff40; border-radius: 16px; }
+.applications-overview__search {
+  border-radius: 16px;
+  background: #172239b3;
+}
+.applications-overview__item {
+  border-radius: 16px;
+}
+.applications-overview__item:hover {
+  background: #ffffff1f;
+}
+.applications-overview__empty {
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 32px;
+  border: 1px dashed #ffffff40;
+  border-radius: 16px;
+}
 @media (max-width: 640px) {
-  .applications-overview__content { padding: 24px 16px; }
-  .applications-overview__search { height: 48px; }
+  .applications-overview__content {
+    padding: 24px 16px;
+  }
+  .applications-overview__search {
+    height: 48px;
+  }
 }
 </style>

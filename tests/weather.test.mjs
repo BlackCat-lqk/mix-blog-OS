@@ -1,40 +1,44 @@
+import { loadSource as load, readProject as read } from './helpers/modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import vm from 'node:vm'
-import ts from 'typescript'
+
 import * as Vue from 'vue'
 
-const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
-function load(source, imports = {}) {
-  const output = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText
-  const module = { exports: {} }
-  vm.runInThisContext(`(function(require, module, exports) {\n${output}\n})`)(
-    (name) => {
-      if (!(name in imports)) throw new Error(`Unexpected import: ${name}`)
-      return imports[name]
-    }, module, module.exports,
-  )
-  return module.exports
-}
 const weather = load(read('src/server/weather.ts'))
 const city = { id: 'beijing', name: '北京', region: '中国', latitude: 39.9, longitude: 116.4 }
 const fixture = () => ({
   timezone: 'Pacific/Auckland',
-  current: { time: '2026-12-17T00:15', temperature_2m: 17.4, weather_code: 0, is_day: 0,
-    relative_humidity_2m: 60, wind_speed_10m: 0, precipitation: 0 },
+  current: {
+    time: '2026-12-17T00:15',
+    temperature_2m: 17.4,
+    weather_code: 0,
+    is_day: 0,
+    relative_humidity_2m: 60,
+    wind_speed_10m: 0,
+    precipitation: 0,
+  },
   hourly: {
-    time: ['2026-12-16T23:00', ...Array.from({ length: 30 }, (_, i) => `2026-12-${17 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`)],
-    temperature_2m: [15, null, 0, 18], weather_code: [0, 0, 61, 3], is_day: [0, 0, 0, 1],
+    time: [
+      '2026-12-16T23:00',
+      ...Array.from(
+        { length: 30 },
+        (_, i) => `2026-12-${17 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`,
+      ),
+    ],
+    temperature_2m: [15, null, 0, 18],
+    weather_code: [0, 0, 61, 3],
+    is_day: [0, 0, 0, 1],
     precipitation_probability: [0, 0, 80, null],
   },
   daily: {
-    time: ['2026-12-17', '2026-12-18'], weather_code: [0, 61],
-    temperature_2m_max: [20, null], temperature_2m_min: [0, -3],
-    sunrise: ['2026-12-17T05:40', null], sunset: ['2026-12-17T20:30', null],
-    uv_index_max: [8, null], precipitation_probability_max: [0, 80],
+    time: ['2026-12-17', '2026-12-18'],
+    weather_code: [0, 61],
+    temperature_2m_max: [20, null],
+    temperature_2m_min: [0, -3],
+    sunrise: ['2026-12-17T05:40', null],
+    sunset: ['2026-12-17T20:30', null],
+    uv_index_max: [8, null],
+    precipitation_probability_max: [0, 80],
   },
 })
 
@@ -67,9 +71,16 @@ test('缺失实时天气或预报会报错，过期小时列表不会回退到�
 })
 
 test('覆盖 Open-Meteo WMO 晴、多云、雾、雨、雪和雷暴代码及未知值', () => {
-  const groups = { clear: [0], 'partly-cloudy': [1, 2], cloudy: [3], fog: [45, 48],
+  const groups = {
+    clear: [0],
+    'partly-cloudy': [1, 2],
+    cloudy: [3],
+    fog: [45, 48],
     rain: [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82],
-    snow: [71, 73, 75, 77, 85, 86], storm: [95, 96, 99], unknown: [null, 999] }
+    snow: [71, 73, 75, 77, 85, 86],
+    storm: [95, 96, 99],
+    unknown: [null, 999],
+  }
   for (const [kind, codes] of Object.entries(groups)) {
     for (const code of codes) assert.equal(weather.weatherConditions(code).kind, kind)
   }
@@ -98,7 +109,10 @@ test('城市查询支持中文编码和空结果，服务限流明确报错', as
   const fetch = t.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(url.searchParams.get('name'), '北京')
     assert.equal(url.searchParams.get('language'), 'zh')
-    return { ok: true, json: async () => ({ results: [{ ...city, id: 1, admin1: '北京', country: '中国' }] }) }
+    return {
+      ok: true,
+      json: async () => ({ results: [{ ...city, id: 1, admin1: '北京', country: '中国' }] }),
+    }
   })
   assert.equal((await weather.searchWeatherCities(' 北京 '))[0].region, '北京 · 中国')
   assert.deepEqual(await weather.searchWeatherCities('北'), [])
@@ -111,22 +125,48 @@ test('城市查询支持中文编码和空结果，服务限流明确报错', as
 
 const pending = () => {
   let resolve, reject
-  const promise = new Promise((a, b) => { resolve = a; reject = b })
+  const promise = new Promise((a, b) => {
+    resolve = a
+    reject = b
+  })
   return { promise, resolve, reject }
 }
 const tick = async () => {
-  for (let i = 0; i < 5; i++) { await Promise.resolve(); await Vue.nextTick() }
+  for (let i = 0; i < 5; i++) {
+    await Promise.resolve()
+    await Vue.nextTick()
+  }
 }
 function mountWeather(t, getWeather, searchWeatherCities = async () => [], options = {}) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   let disk = options.saved ?? null
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => disk, setItem(_key, value) { disk = value } } })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: () => disk,
+      setItem(_key, value) {
+        disk = value
+      },
+    },
+  })
   const { useWeather } = load(read('src/views/Weather/useWeather.ts'), {
-    vue: Vue, '@/server/weather': { getWeather, searchWeatherCities },
+    vue: Vue,
+    '@/server/weather': { getWeather, searchWeatherCities },
   })
   let state
-  const renderer = Vue.createRenderer({ createComment: () => ({}), insert() {}, remove() {}, parentNode: () => null, nextSibling: () => null })
-  const app = renderer.createApp({ setup() { state = useWeather(options.active); return () => null } })
+  const renderer = Vue.createRenderer({
+    createComment: () => ({}),
+    insert() {},
+    remove() {},
+    parentNode: () => null,
+    nextSibling: () => null,
+  })
+  const app = renderer.createApp({
+    setup() {
+      state = useWeather(options.active)
+      return () => null
+    },
+  })
   app.mount({})
   t.after(() => {
     app.unmount()
@@ -136,14 +176,19 @@ function mountWeather(t, getWeather, searchWeatherCities = async () => [], optio
   return { state, app, disk: () => disk }
 }
 
-test('桌面天气默认关闭，不打开应用不请求；启用后关闭应用仍保留数据，禁用后停止请求', async t => {
+test('桌面天气默认关闭，不打开应用不请求；启用后关闭应用仍保留数据，禁用后停止请求', async (t) => {
   const active = Vue.ref(false)
   const requests = []
-  const { state, disk } = mountWeather(t, (city, signal) => {
-    const request = { ...pending(), city, signal }
-    requests.push(request)
-    return request.promise
-  }, undefined, { active })
+  const { state, disk } = mountWeather(
+    t,
+    (city, signal) => {
+      const request = { ...pending(), city, signal }
+      requests.push(request)
+      return request.promise
+    },
+    undefined,
+    { active },
+  )
   assert.equal(state.desktopEnabled.value, false)
   assert.equal(requests.length, 0)
   active.value = true
@@ -170,14 +215,26 @@ test('桌面天气默认关闭，不打开应用不请求；启用后关闭应�
   assert.equal(JSON.parse(disk()).desktopEnabled, false)
 })
 
-test('刷新恢复桌面开关与所选城市，切换城市时清空旧天气并忽略迟到结果', async t => {
+test('刷新恢复桌面开关与所选城市，切换城市时清空旧天气并忽略迟到结果', async (t) => {
   const requests = []
   const shanghai = { ...city, id: 'shanghai', name: '上海', latitude: 31.2, longitude: 121.5 }
-  const { state } = mountWeather(t, (city, signal) => {
-    const request = { ...pending(), city, signal }
-    requests.push(request)
-    return request.promise
-  }, undefined, { active: false, saved: JSON.stringify({ cities: [city, shanghai], selectedId: shanghai.id, desktopEnabled: true }) })
+  const { state } = mountWeather(
+    t,
+    (city, signal) => {
+      const request = { ...pending(), city, signal }
+      requests.push(request)
+      return request.promise
+    },
+    undefined,
+    {
+      active: false,
+      saved: JSON.stringify({
+        cities: [city, shanghai],
+        selectedId: shanghai.id,
+        desktopEnabled: true,
+      }),
+    },
+  )
   assert.equal(state.desktopEnabled.value, true)
   assert.equal(requests[0].city.name, '上海')
   requests[0].resolve({ city: '上海' })
@@ -194,21 +251,26 @@ test('刷新恢复桌面开关与所选城市，切换城市时清空旧天气�
   assert.equal(state.forecast.value.city, '北京')
 })
 
-test('桌面天气每15分钟更新，停用或卸载释放定时器，更新失败保留上次天气', async t => {
+test('桌面天气每15分钟更新，停用或卸载释放定时器，更新失败保留上次天气', async (t) => {
   const timers = new Map()
   t.mock.method(globalThis, 'setInterval', (callback, delay) => {
     const id = Symbol()
     timers.set(id, { callback, delay })
     return id
   })
-  t.mock.method(globalThis, 'clearInterval', id => timers.delete(id))
+  t.mock.method(globalThis, 'clearInterval', (id) => timers.delete(id))
   let fail = false
   let calls = 0
-  const { state, app } = mountWeather(t, async () => {
-    calls++
-    if (fail) throw new Error('服务离线')
-    return { city: '北京' }
-  }, undefined, { active: false })
+  const { state, app } = mountWeather(
+    t,
+    async () => {
+      calls++
+      if (fail) throw new Error('服务离线')
+      return { city: '北京' }
+    },
+    undefined,
+    { active: false },
+  )
   state.desktopEnabled.value = true
   await tick()
   assert.equal(timers.size, 1)
@@ -254,8 +316,17 @@ test('快速切换城市取消旧请求，迟到响应不能覆盖新城市；�
 test('搜索清空和关闭应用时取消请求与定位回调，防止状态被迟到结果修改', async (t) => {
   const search = pending()
   let searchSignal, weatherSignal
-  const { state, app } = mountWeather(t, (_city, signal) => { weatherSignal = signal; return new Promise(() => {}) },
-    (_query, signal) => { searchSignal = signal; return search.promise })
+  const { state, app } = mountWeather(
+    t,
+    (_city, signal) => {
+      weatherSignal = signal
+      return new Promise(() => {})
+    },
+    (_query, signal) => {
+      searchSignal = signal
+      return search.promise
+    },
+  )
   state.query.value = '上海'
   await new Promise((resolve) => setTimeout(resolve, 400))
   state.query.value = ''
@@ -267,7 +338,16 @@ test('搜索清空和关闭应用时取消请求与定位回调，防止状态�
 
   let onLocation
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { geolocation: { getCurrentPosition(success) { onLocation = success } } } })
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      geolocation: {
+        getCurrentPosition(success) {
+          onLocation = success
+        },
+      },
+    },
+  })
   t.after(() => {
     if (previous) Object.defineProperty(globalThis, 'navigator', previous)
     else delete globalThis.navigator

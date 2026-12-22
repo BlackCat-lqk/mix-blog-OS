@@ -5,11 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>天气动画视觉检查 · 测试数据</title>
     <style>
-      body { margin: 0; background: #101827; color: #e8f0ff; font: 14px/1.5 system-ui, sans-serif; }
-      .fixture-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 12px; }
-      .fixture-controls strong { margin-right: 8px; }
-      .fixture-controls button { min-height: 36px; padding: 6px 12px; border: 1px solid #65758e; border-radius: 8px; color: #eef4ff; background: #263348; cursor: pointer; }
-      .fixture-controls button[aria-pressed='true'] { background: #315e9d; }
+      body {
+        margin: 0;
+        background: #101827;
+        color: #e8f0ff;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      .fixture-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 12px;
+      }
+      .fixture-controls strong {
+        margin-right: 8px;
+      }
+      .fixture-controls button {
+        min-height: 36px;
+        padding: 6px 12px;
+        border: 1px solid #65758e;
+        border-radius: 8px;
+        color: #eef4ff;
+        background: #263348;
+        cursor: pointer;
+      }
+      .fixture-controls button[aria-pressed='true'] {
+        background: #315e9d;
+      }
     </style>
   </head>
   <body>
@@ -24,27 +49,116 @@
       import { windowBoundsKey } from '/src/components/OsWindow/windowBounds.ts'
       import '/src/assets/style/index.scss'
 
-      const cases = [['晴朗', 0], ['多云', 2], ['阴天', 3], ['下雨', 65], ['冰雪', 75], ['冻雨', 67], ['雷暴', 95], ['冰雹', 99], ['雾天', 45], ['未知', null]]
+      const cases = [
+        ['晴朗', 0],
+        ['多云', 2],
+        ['阴天', 3],
+        ['下雨', 65],
+        ['冰雪', 75],
+        ['冻雨', 67],
+        ['雷暴', 95],
+        ['冰雹', 99],
+        ['雾天', 45],
+        ['未知', null],
+      ]
       const app = createApp({
         setup() {
-          const code = ref(0), night = ref(false)
+          const code = ref(0),
+            night = ref(false)
           const viewport = ref({ width: innerWidth, height: innerHeight })
-          const resize = () => { viewport.value = { width: innerWidth, height: innerHeight } }
+          const resize = () => {
+            viewport.value = { width: innerWidth, height: innerHeight }
+          }
           onMounted(() => window.addEventListener('resize', resize))
           onBeforeUnmount(() => window.removeEventListener('resize', resize))
-          provide(windowBoundsKey, computed(() => ({ left: 0, top: 120, width: viewport.value.width, height: Math.max(320, viewport.value.height - 120) })))
-          const city = { id: 'preview', name: '天气预览', region: '测试数据 · 非真实预报', latitude: 0, longitude: 0 }
+          provide(
+            windowBoundsKey,
+            computed(() => ({
+              left: 0,
+              top: 120,
+              width: viewport.value.width,
+              height: Math.max(320, viewport.value.height - 120),
+            })),
+          )
+          const city = {
+            id: 'preview',
+            name: '天气预览',
+            region: '测试数据 · 非真实预报',
+            latitude: 0,
+            longitude: 0,
+          }
           const forecast = computed(() => ({
-            timezone: 'Asia/Shanghai', current: { code: code.value, isDay: !night.value, temperature: code.value >= 70 && code.value < 90 ? -3 : 22,
-              time: night.value ? '2026-12-18T21:00' : '2026-12-18T12:00', apparent: 20, humidity: 65, wind: 12, windDirection: 45, pressure: 1014, precipitation: 0 },
-            hourly: [], daily: [{ date: '2026-12-18', code: code.value, high: 24, low: 14, uv: 2, precipitation: 20, sunrise: '2026-12-18T06:30', sunset: '2026-12-18T17:30' }],
+            timezone: 'Asia/Shanghai',
+            current: {
+              code: code.value,
+              isDay: !night.value,
+              temperature: code.value >= 70 && code.value < 90 ? -3 : 22,
+              time: night.value ? '2026-12-18T21:00' : '2026-12-18T12:00',
+              apparent: 20,
+              humidity: 65,
+              wind: 12,
+              windDirection: 45,
+              pressure: 1014,
+              precipitation: 0,
+            },
+            hourly: [],
+            daily: [
+              {
+                date: '2026-12-18',
+                code: code.value,
+                high: 24,
+                low: 14,
+                uv: 2,
+                precipitation: 20,
+                sunrise: '2026-12-18T06:30',
+                sunset: '2026-12-18T17:30',
+              },
+            ],
           }))
-          provide(weatherKey, { cities: ref([city]), selected: ref(city), forecast, desktopEnabled: ref(false), loading: ref(false), error: ref(''), query: ref(''), results: ref([]), searching: ref(false), searchError: ref(''), locating: ref(false), locationError: ref(''), load() {}, selectCity() {}, locate() {} })
+          provide(weatherKey, {
+            cities: ref([city]),
+            selected: ref(city),
+            forecast,
+            desktopEnabled: ref(false),
+            loading: ref(false),
+            error: ref(''),
+            query: ref(''),
+            results: ref([]),
+            searching: ref(false),
+            searchError: ref(''),
+            locating: ref(false),
+            locationError: ref(''),
+            load() {},
+            selectCity() {},
+            locate() {},
+          })
           return () => [
             h('nav', { class: 'fixture-controls', 'aria-label': '天气场景预览' }, [
               h('strong', '视觉检查 · 测试数据'),
-              ...cases.map(([name, value]) => h('button', { type: 'button', 'aria-pressed': code.value === value, onClick: () => { code.value = value } }, name)),
-              h('button', { type: 'button', 'aria-pressed': night.value, onClick: () => { night.value = !night.value } }, '夜间'),
+              ...cases.map(([name, value]) =>
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    'aria-pressed': code.value === value,
+                    onClick: () => {
+                      code.value = value
+                    },
+                  },
+                  name,
+                ),
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  'aria-pressed': night.value,
+                  onClick: () => {
+                    night.value = !night.value
+                  },
+                },
+                '夜间',
+              ),
             ]),
             h(Weather, { title: '天气动画预览（测试数据）', visible: true }),
           ]

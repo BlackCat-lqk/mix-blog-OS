@@ -107,7 +107,7 @@ const canGoBack = computed(() => Boolean(router.options.history.state.back))
     background: var(--app-accent);
     color: var(--app-on-accent);
     &:hover {
-      filter: brightness(.92);
+      filter: brightness(0.92);
     }
   }
 }

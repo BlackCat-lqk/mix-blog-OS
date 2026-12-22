@@ -35,7 +35,11 @@
       <div class="os-resize os-resize--sw" data-resize="sw" @mousedown="onResizeMouseDown"></div>
 
       <!-- titlebar -->
-      <div class="os-window__titlebar" @mousedown="onTitlebarMouseDown" @dblclick.stop="toggleMaximize">
+      <div
+        class="os-window__titlebar"
+        @mousedown="onTitlebarMouseDown"
+        @dblclick.stop="toggleMaximize"
+      >
         <div class="os-window__titlebar__lf">
           <div v-if="icon" class="os-window__icon">
             <img :src="icon" alt="" />
@@ -44,18 +48,35 @@
         </div>
 
         <div class="os-window__controls" @mousedown.stop @dblclick.stop>
-          <button class="os-window__btn os-window__btn--minimize" type="button" @click="isMinimized = true" title="最小化"
-            aria-label="最小化">
+          <button
+            class="os-window__btn os-window__btn--minimize"
+            type="button"
+            @click="isMinimized = true"
+            title="最小化"
+            aria-label="最小化"
+          >
             <img v-if="theme !== 'dark'" :src="minimize" alt="" />
             <img v-else :src="minimizeWhite" alt="" />
           </button>
-          <button class="os-window__btn" type="button" @click="toggleMaximize" :title="isMaximized ? '还原' : '最大化'"
-            :aria-label="isMaximized ? '还原' : '最大化'">
+          <button
+            class="os-window__btn"
+            type="button"
+            @click="toggleMaximize"
+            :title="isMaximized ? '还原' : '最大化'"
+            :aria-label="isMaximized ? '还原' : '最大化'"
+          >
             <img v-if="theme !== 'dark'" :src="isMaximized ? restore : maximize" alt="" />
             <img v-else :src="isMaximized ? restoreWhite : maximizeWhite" alt="" />
           </button>
-          <button class="os-window__btn os-window__btn--close" type="button" @mouseenter="moveClose = true" @mouseleave="moveClose = false" @click="emit('close')" title="关闭"
-            aria-label="关闭">
+          <button
+            class="os-window__btn os-window__btn--close"
+            type="button"
+            @mouseenter="moveClose = true"
+            @mouseleave="moveClose = false"
+            @click="emit('close')"
+            title="关闭"
+            aria-label="关闭"
+          >
             <img v-if="theme !== 'dark'" :src="moveClose ? closeLight : close" alt="" />
             <img v-else :src="moveClose ? close : closeLight" alt="" />
           </button>
@@ -73,7 +94,7 @@
 </template>
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { publicStore } from "@/stores/public"
+import { publicStore } from '@/stores/public'
 import close from '@/assets/icons/close.svg'
 import closeLight from '@/assets/icons/close-light.svg'
 import minimize from '@/assets/icons/minimize.svg'
@@ -101,22 +122,25 @@ const {
   onTitlebarMouseDown,
   onResizeMouseDown,
 } = useWindowGeometry()
-const { minimizeWindow, restoreWindow, cancelWindowMotion } = useWindowMotion(props, windowElement, {
-  minimized: isMinimized,
-  maximized: isMaximized,
-  dragging,
-  resizing,
-})
+const { minimizeWindow, restoreWindow, cancelWindowMotion } = useWindowMotion(
+  props,
+  windowElement,
+  {
+    minimized: isMinimized,
+    maximized: isMaximized,
+    dragging,
+    resizing,
+  },
+)
 
 const theme = computed(() => {
   return publicStore().theme
 })
-
 </script>
 <style scoped lang="scss">
 // ---- variables ----
 $titlebar-h: 44px;
-$close-hover: #DB382C;
+$close-hover: #db382c;
 $text-color: var(--app-window-color);
 
 .os-window {
@@ -127,7 +151,7 @@ $text-color: var(--app-window-color);
   flex-direction: column;
   border-radius: var(--app-radius-lg);
   container: os-window / inline-size;
-  outline-color: rgba(11,11,12,0.06);
+  outline-color: rgba(11, 11, 12, 0.06);
   outline-style: solid;
   outline-width: 1px;
   outline-offset: 0px;
@@ -271,15 +295,25 @@ $text-color: var(--app-window-color);
   &::after {
     --edge-direction: to top;
     bottom: 0;
-    border-radius:  0 0 15px 15px;
+    border-radius: 0 0 15px 15px;
   }
 }
 
 @container os-window (max-width: 560px) {
-  .os-window__body { flex-direction: column; gap: 8px; padding: 0 8px 8px; }
-  .os-window__titlebar { padding-left: 12px; }
-  .os-window__content { border-radius: 12px; }
-  .os-resize { display: none; }
+  .os-window__body {
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 8px 8px;
+  }
+  .os-window__titlebar {
+    padding-left: 12px;
+  }
+  .os-window__content {
+    border-radius: 12px;
+  }
+  .os-resize {
+    display: none;
+  }
 }
 
 // ---- resize handles ----

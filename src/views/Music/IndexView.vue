@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { AppWindowProps, MusicSource } from '@/tsInterface/index'
 import OsWindow from '@/components/OsWindow/index.vue'
-import musicIcon from '@/assets/icons/app/music.png'
+import musicIcon from '@/assets/icons/app/music.webp'
 import MusicLibrary from './components/MusicLibrary.vue'
 import NowPlaying from './components/NowPlaying.vue'
 import MusicIcon from './components/MusicIcon.vue'
@@ -70,7 +70,10 @@ function searchOnline(keyword: string) {
   onlineQuery.page = 1
   void loadOnline()
 }
-function playTrack(id: string) { selectTrack(id); mobilePanel.value = 'player' }
+function playTrack(id: string) {
+  selectTrack(id)
+  mobilePanel.value = 'player'
+}
 </script>
 
 <template>
@@ -122,7 +125,24 @@ function playTrack(id: string) { selectTrack(id); mobilePanel.value = 'player' }
           </div>
         </aside>
         <div class="music-content">
-          <nav class="music-mobile-panels" aria-label="音乐视图"><button type="button" :aria-pressed="mobilePanel === 'library'" @click="mobilePanel = 'library'"><MusicIcon name="library" />曲库</button><button type="button" :aria-pressed="mobilePanel === 'player'" @click="mobilePanel = 'player'"><MusicIcon name="headphones" />正在播放<span v-if="isPlaying" class="music-playing-dot"></span></button></nav>
+          <nav class="music-mobile-panels" aria-label="音乐视图">
+            <button
+              type="button"
+              :aria-pressed="mobilePanel === 'library'"
+              @click="mobilePanel = 'library'"
+            >
+              <MusicIcon name="library" />曲库</button
+            ><button
+              type="button"
+              :aria-pressed="mobilePanel === 'player'"
+              @click="mobilePanel = 'player'"
+            >
+              <MusicIcon name="headphones" />正在播放<span
+                v-if="isPlaying"
+                class="music-playing-dot"
+              ></span>
+            </button>
+          </nav>
           <div class="music-columns" :class="`music-columns--${mobilePanel}`">
             <MusicLibrary
               :source="source"

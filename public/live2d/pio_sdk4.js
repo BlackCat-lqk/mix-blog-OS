@@ -132,4 +132,9 @@ function _pio_initialize_pixi() {
 let pio_alignment = 'right'
 
 let app
-window.addEventListener('DOMContentLoaded', _pio_initialize_pixi)
+// The desktop loads this SDK lazily, after DOMContentLoaded has usually fired.
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', _pio_initialize_pixi, { once: true })
+} else {
+  _pio_initialize_pixi()
+}

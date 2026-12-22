@@ -33,15 +33,19 @@ export function useWindowGeometry() {
   openWindowCount++
   // 首次渲染前确定位置，避免挂载后再移动窗口。
   const left = ref(
-    bounds.value.left + Math.min(
-      Math.max(0, bounds.value.width - width.value),
-      Math.max(0, (bounds.value.width - width.value) / 2) + offset,
-    ),
+    bounds.value.left +
+      Math.min(
+        Math.max(0, bounds.value.width - width.value),
+        Math.max(0, (bounds.value.width - width.value) / 2) + offset,
+      ),
   )
-  const top = ref(bounds.value.top + Math.min(
-    Math.max(0, bounds.value.height - height.value),
-    Math.max(0, (bounds.value.height - height.value) / 2) + offset,
-  ))
+  const top = ref(
+    bounds.value.top +
+      Math.min(
+        Math.max(0, bounds.value.height - height.value),
+        Math.max(0, (bounds.value.height - height.value) / 2) + offset,
+      ),
+  )
   const savedRect = ref({
     left: left.value,
     top: top.value,
@@ -55,9 +59,13 @@ export function useWindowGeometry() {
     left.value = Math.max(area.left, Math.min(left.value, area.left + area.width - width.value))
     top.value = Math.max(area.top, Math.min(top.value, area.top + area.height - height.value))
   }
-  watch(bounds, (area) => {
-    if (area.width > 640) fitWorkspace()
-  }, { flush: 'sync' })
+  watch(
+    bounds,
+    (area) => {
+      if (area.width > 640) fitWorkspace()
+    },
+    { flush: 'sync' },
+  )
 
   // ---- drag state ----
   const dragging = ref(false)

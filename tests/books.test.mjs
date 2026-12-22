@@ -1,32 +1,21 @@
+import { loadProject as load } from './helpers/modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import vm from 'node:vm'
-import ts from 'typescript'
 
-function load(file, imports = {}) {
-  const source = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
-  const output = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText
-  const module = { exports: {} }
-  vm.runInThisContext(`(function(require, module, exports) {\n${output}\n})`)(
-    (name) => {
-      if (!(name in imports)) throw new Error(`Unexpected import: ${name}`)
-      return imports[name]
-    }, module, module.exports,
-  )
-  return module.exports
-}
 const data = load('src/views/Books/data.ts')
 const library = load('src/views/Books/library.ts', { './data': data })
 function storage(t, stored = null) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   let value = stored
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
-    getItem: () => value,
-    setItem: (_key, next) => { value = next },
-  } })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: () => value,
+      setItem: (_key, next) => {
+        value = next
+      },
+    },
+  })
   t.after(() => {
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
     else delete globalThis.localStorage
@@ -39,7 +28,7 @@ test('长文本分页保留所有字符、段落和完整的 Unicode 字符', ()
   const pages = library.bookPages(text)
   assert(pages.length > 2)
   assert.equal(pages.join('').replace(/\s/g, ''), text.replace(/\s/g, ''))
-  assert(pages.every(page => !page.includes('\uFFFD') && !/[\uD800-\uDBFF]$/.test(page)))
+  assert(pages.every((page) => !page.includes('\uFFFD') && !/[\uD800-\uDBFF]$/.test(page)))
   assert.deepEqual(library.bookPages(''), [''])
   assert.deepEqual(library.bookPages('甲\r\n\r\n乙'), ['甲\n\n乙'])
 })
@@ -57,14 +46,27 @@ test('阅读进度没有预设值，只有明确标记读完才显示百分之�
 test('书库保存并恢复本地图书、想读和阅读位置；内置试读始终使用原始正文', (t) => {
   storage(t)
   const books = library.loadBooks().books
-  books[0] = { ...books[0], started: true, page: 1, want: true, lastRead: 123, text: '被覆盖的试读正文' }
-  books.unshift({ ...data.sampleBooks[1], source: 'local', id: 'local-test', title: '我的书', finished: true })
+  books[0] = {
+    ...books[0],
+    started: true,
+    page: 1,
+    want: true,
+    lastRead: 123,
+    text: '被覆盖的试读正文',
+  }
+  books.unshift({
+    ...data.sampleBooks[1],
+    source: 'local',
+    id: 'local-test',
+    title: '我的书',
+    finished: true,
+  })
   library.saveBooks(books)
   const restored = library.loadBooks()
   assert.equal(restored.error, '')
   assert.equal(restored.books[0].title, '我的书')
   assert.equal(restored.books[0].finished, true)
-  const sample = restored.books.find(book => book.id === data.sampleBooks[0].id)
+  const sample = restored.books.find((book) => book.id === data.sampleBooks[0].id)
   assert.equal(sample.text, data.sampleBooks[0].text)
   assert.equal(sample.want, true)
   assert.equal(sample.lastRead, 123)
@@ -75,7 +77,9 @@ test('损坏存储可回到试读书库，写入失败明确报错', (t) => {
   storage(t, '{broken')
   assert.match(library.loadBooks().error, /无法读取/)
   assert.equal(library.loadBooks().books.length, 6)
-  globalThis.localStorage.setItem = () => { throw new Error('Quota exceeded') }
+  globalThis.localStorage.setItem = () => {
+    throw new Error('Quota exceeded')
+  }
   assert.throws(() => library.saveBooks(data.sampleBooks), /保存失败/)
 })
 
@@ -91,5 +95,20 @@ test('导入只接收大小合规、非空且编码正确的 TXT，保留文字�
   await assert.rejects(library.importTextBook(new File(['hello'], 'book.epub')), /\.txt/)
   await assert.rejects(library.importTextBook(new File(['\uFFFD'], 'bad.txt')), /UTF-8/)
   await assert.rejects(library.importTextBook(new File(['\0'], 'binary.txt')), /UTF-8/)
-  await assert.rejects(library.importTextBook(new File([new Uint8Array(library.maxBookBytes + 1)], 'large.txt')), /512 KB/)
+  await assert.rejects(
+    library.importTextBook(new File([new Uint8Array(library.maxBookBytes + 1)], 'large.txt')),
+    /512 KB/,
+  )
+})
+
+test('统一导入入口保留 TXT 兼容性，拒绝未知格式和已经取消的任务', async () => {
+  const book = await library.importLocalBook(new File(['正文'], 'book.txt'))
+  assert.equal(book.format, 'txt')
+  assert.equal(book.text, '正文')
+  await assert.rejects(library.importLocalBook(new File(['text'], 'other.epub')), /\.txt 或 \.mobi/)
+  const controller = new AbortController()
+  controller.abort()
+  await assert.rejects(library.importLocalBook(new File(['text'], 'book.txt'), controller.signal), {
+    name: 'AbortError',
+  })
 })

@@ -14,13 +14,29 @@ function restoreCities(): { cities: WeatherCity[]; selectedId?: string; desktopE
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
     if (Array.isArray(saved?.cities)) {
-      const cities = saved.cities.filter((city: WeatherCity) => city && typeof city.id === 'string'
-        && typeof city.name === 'string' && typeof city.region === 'string'
-        && Number.isFinite(city.latitude) && Math.abs(city.latitude) <= 90
-        && Number.isFinite(city.longitude) && Math.abs(city.longitude) <= 180).slice(0, 12)
-      if (cities.length) return { cities, selectedId: saved.selectedId, desktopEnabled: saved.desktopEnabled === true }
+      const cities = saved.cities
+        .filter(
+          (city: WeatherCity) =>
+            city &&
+            typeof city.id === 'string' &&
+            typeof city.name === 'string' &&
+            typeof city.region === 'string' &&
+            Number.isFinite(city.latitude) &&
+            Math.abs(city.latitude) <= 90 &&
+            Number.isFinite(city.longitude) &&
+            Math.abs(city.longitude) <= 180,
+        )
+        .slice(0, 12)
+      if (cities.length)
+        return {
+          cities,
+          selectedId: saved.selectedId,
+          desktopEnabled: saved.desktopEnabled === true,
+        }
     }
-  } catch { /* Storage may be disabled or contain an older format. */ }
+  } catch {
+    /* Storage may be disabled or contain an older format. */
+  }
   return { cities: defaultCities }
 }
 
@@ -35,7 +51,9 @@ export const weatherKey: InjectionKey<ReturnType<typeof useWeather>> = Symbol('w
 export function useWeather(appActive: MaybeRefOrGetter<boolean> = true) {
   const saved = restoreCities()
   const cities = ref<WeatherCity[]>(saved.cities)
-  const selected = ref<WeatherCity>(saved.cities.find((city) => city.id === saved.selectedId) ?? saved.cities[0]!)
+  const selected = ref<WeatherCity>(
+    saved.cities.find((city) => city.id === saved.selectedId) ?? saved.cities[0]!,
+  )
   const desktopEnabled = ref(saved.desktopEnabled === true)
   const active = computed(() => desktopEnabled.value || toValue(appActive))
   const forecast = ref<WeatherForecast | null>(null)
@@ -78,7 +96,12 @@ export function useWeather(appActive: MaybeRefOrGetter<boolean> = true) {
     if (city.id !== 'current-location' && !cities.value.some((item) => item.id === city.id)) {
       cities.value = [...cities.value, city].slice(-12)
     }
-    if (selected.value.id === city.id && selected.value.latitude === city.latitude && selected.value.longitude === city.longitude) return
+    if (
+      selected.value.id === city.id &&
+      selected.value.latitude === city.latitude &&
+      selected.value.longitude === city.longitude
+    )
+      return
     forecast.value = null
     selected.value = city
   }
@@ -96,16 +119,22 @@ export function useWeather(appActive: MaybeRefOrGetter<boolean> = true) {
       ({ coords }) => {
         if (version !== locationVersion) return
         selectCity({
-          id: 'current-location', name: '我的位置',
+          id: 'current-location',
+          name: '我的位置',
           region: `${coords.latitude.toFixed(2)}°, ${coords.longitude.toFixed(2)}°`,
-          latitude: coords.latitude, longitude: coords.longitude,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
         })
       },
       (cause) => {
         if (version !== locationVersion) return
         locating.value = false
-        locationError.value = cause.code === 1 ? '定位权限被拒绝，请允许定位或搜索城市'
-          : cause.code === 3 ? '定位超时，请重试或搜索城市' : '暂时无法获取位置，请搜索城市'
+        locationError.value =
+          cause.code === 1
+            ? '定位权限被拒绝，请允许定位或搜索城市'
+            : cause.code === 3
+              ? '定位超时，请重试或搜索城市'
+              : '暂时无法获取位置，请搜索城市'
       },
       { timeout: 10000, maximumAge: 300000 },
     )
@@ -114,48 +143,72 @@ export function useWeather(appActive: MaybeRefOrGetter<boolean> = true) {
   watch(selected, () => void load())
   watch([cities, selected, desktopEnabled], () => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ cities: cities.value, selectedId: selected.value.id, desktopEnabled: desktopEnabled.value }))
-    } catch { /* Weather remains usable without persistent storage. */ }
-  })
-  watch(query, (value) => {
-    clearTimeout(searchTimer)
-    searchController?.abort()
-    results.value = []
-    searchError.value = ''
-    searching.value = false
-    if (value.trim().length < 2) return
-    const controller = new AbortController()
-    searchController = controller
-    searching.value = true
-    searchTimer = setTimeout(async () => {
-      try {
-        const data = await searchWeatherCities(value, controller.signal)
-        if (!controller.signal.aborted) results.value = data
-      } catch (cause) {
-        if (!controller.signal.aborted) searchError.value = requestError(cause)
-      } finally {
-        if (!controller.signal.aborted) searching.value = false
-      }
-    }, 350)
-  }, { flush: 'sync' })
-  // The desktop and app share one request and one refresh timer, even when both are visible.
-  watch(active, (enabled, _previous, onCleanup) => {
-    if (!enabled) {
-      locationVersion++
-      locating.value = false
-      query.value = ''
-      return
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          cities: cities.value,
+          selectedId: selected.value.id,
+          desktopEnabled: desktopEnabled.value,
+        }),
+      )
+    } catch {
+      /* Weather remains usable without persistent storage. */
     }
-    void load()
-    const timer = setInterval(() => {
-      if (!loading.value && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) void load()
-    }, 15 * 60 * 1000)
-    onCleanup(() => {
-      clearInterval(timer)
-      weatherController?.abort()
-      loading.value = false
-    })
-  }, { immediate: true })
+  })
+  watch(
+    query,
+    (value) => {
+      clearTimeout(searchTimer)
+      searchController?.abort()
+      results.value = []
+      searchError.value = ''
+      searching.value = false
+      if (value.trim().length < 2) return
+      const controller = new AbortController()
+      searchController = controller
+      searching.value = true
+      searchTimer = setTimeout(async () => {
+        try {
+          const data = await searchWeatherCities(value, controller.signal)
+          if (!controller.signal.aborted) results.value = data
+        } catch (cause) {
+          if (!controller.signal.aborted) searchError.value = requestError(cause)
+        } finally {
+          if (!controller.signal.aborted) searching.value = false
+        }
+      }, 350)
+    },
+    { flush: 'sync' },
+  )
+  // The desktop and app share one request and one refresh timer, even when both are visible.
+  watch(
+    active,
+    (enabled, _previous, onCleanup) => {
+      if (!enabled) {
+        locationVersion++
+        locating.value = false
+        query.value = ''
+        return
+      }
+      void load()
+      const timer = setInterval(
+        () => {
+          if (
+            !loading.value &&
+            (typeof document === 'undefined' || document.visibilityState !== 'hidden')
+          )
+            void load()
+        },
+        15 * 60 * 1000,
+      )
+      onCleanup(() => {
+        clearInterval(timer)
+        weatherController?.abort()
+        loading.value = false
+      })
+    },
+    { immediate: true },
+  )
   onBeforeUnmount(() => {
     disposed = true
     locationVersion++
@@ -164,6 +217,21 @@ export function useWeather(appActive: MaybeRefOrGetter<boolean> = true) {
     clearTimeout(searchTimer)
   })
 
-  return { cities, selected, desktopEnabled, forecast, loading, error, query, results, searching, searchError,
-    locating, locationError, load, selectCity, locate }
+  return {
+    cities,
+    selected,
+    desktopEnabled,
+    forecast,
+    loading,
+    error,
+    query,
+    results,
+    searching,
+    searchError,
+    locating,
+    locationError,
+    load,
+    selectCity,
+    locate,
+  }
 }

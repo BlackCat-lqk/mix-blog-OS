@@ -67,12 +67,19 @@ watch(
             class="setting-account"
             type="button"
             :aria-label="userStore.isAuthenticated ? '查看账户资料' : '打开登录窗口'"
-            @click="userStore.isAuthenticated ? selectedMenu = 'account' : showLoginModal = true"
+            @click="
+              userStore.isAuthenticated ? (selectedMenu = 'account') : (showLoginModal = true)
+            "
           >
             <span class="setting-account__avatar">
               <img :src="userStore.data?.user?.avatar || userIcon" alt="" />
             </span>
-            <span class="setting-account__details"><span class="setting-account__username">{{ username }}</span><small>{{ userStore.isAuthenticated ? '管理你的个人资料' : '登录，开启更多可能' }}</small></span>
+            <span class="setting-account__details"
+              ><span class="setting-account__username">{{ username }}</span
+              ><small>{{
+                userStore.isAuthenticated ? '管理你的个人资料' : '登录，开启更多可能'
+              }}</small></span
+            >
           </button>
         </template>
       </WindowSidebar>
@@ -92,8 +99,14 @@ watch(
 </template>
 
 <style scoped lang="scss">
-.settings-window :deep(.os-window__content) { background: var(--app-window-background-color); color: var(--app-window-color); }
-.settings-window :deep(.os-window__content)::before, .settings-window :deep(.os-window__content)::after { display: none; }
+.settings-window :deep(.os-window__content) {
+  background: var(--app-window-background-color);
+  color: var(--app-window-color);
+}
+.settings-window :deep(.os-window__content)::before,
+.settings-window :deep(.os-window__content)::after {
+  display: none;
+}
 .setting-content {
   flex: 1;
   min-height: 0;
@@ -102,12 +115,28 @@ watch(
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
-.setting-account__details { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.setting-account__details small { color: var(--app-text-secondary); font-size: 12px; }
+.setting-account__details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.setting-account__details small {
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
 @container os-window (max-width: 560px) {
-  .setting-content { padding: 16px 8px; }
-  .setting-account { margin-bottom: 0; padding: 8px; }
-  .setting-account__avatar { width: 36px; height: 36px; }
+  .setting-content {
+    padding: 16px 8px;
+  }
+  .setting-account {
+    margin-bottom: 0;
+    padding: 8px;
+  }
+  .setting-account__avatar {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 .setting-account {

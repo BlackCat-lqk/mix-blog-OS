@@ -18,6 +18,7 @@ export async function translateBookText(
   value: string,
   target: TranslationLanguage,
   signal?: AbortSignal,
+  sourceLanguage?: TranslationLanguage,
 ): Promise<BookTranslation> {
   const text = value.trim()
   if (!text) throw new Error('请先选中需要翻译的文字')
@@ -25,7 +26,7 @@ export async function translateBookText(
     throw new Error('选中文字过长，请缩短后重试（最多 500 字节，约 160 个汉字）')
   }
   signal?.throwIfAborted()
-  const source = detectTranslationLanguage(text)
+  const source = sourceLanguage ?? detectTranslationLanguage(text)
   if (source === target) return { text, source, target }
   const url = new URL('https://api.mymemory.translated.net/get')
   url.search = new URLSearchParams({ q: text, langpair: `${source}|${target}` }).toString()

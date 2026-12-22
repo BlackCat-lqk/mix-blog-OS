@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>控制面板视觉检查 · 测试数据</title>
+    <style>
+      body {
+        margin: 0;
+        background: #e9edf6;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      .fixture-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px;
+        color: #25314b;
+      }
+      .fixture-controls button {
+        min-height: 36px;
+        padding: 6px 12px;
+        border: 1px solid #abb5cc;
+        border-radius: 8px;
+        background: white;
+        color: #25314b;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      // Development fixture: synthetic data, no persistence, no network, no mutations.
+      import { createApp, computed, h, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+      import { createPinia } from 'pinia'
+      import ControlPanel from '/src/views/ControlPanel/IndexView.vue'
+      import AppSkeleton from '/src/components/AppSkeleton.vue'
+      import { windowBoundsKey } from '/src/components/OsWindow/windowBounds.ts'
+      import { useUserInfoStore } from '/src/stores/userInfo.ts'
+      import request from '/src/utils/request.ts'
+      import '/src/assets/style/index.scss'
+
+      const state = ref('normal')
+      const user = {
+        _id: 'fixture-admin',
+        userName: '工作区管理员',
+        email: 'admin@example.test',
+        role: 'admin',
+        status: 'active',
+        createdAt: '2026-12-01T08:00:00Z',
+        desc: '',
+        isLogin: true,
+      }
+      const users = [
+        user,
+        {
+          ...user,
+          _id: 'fixture-editor',
+          userName: '内容编辑',
+          email: 'editor@example.test',
+          role: 'user',
+        },
+        {
+          ...user,
+          _id: 'fixture-reader',
+          userName: '只读访客',
+          email: 'reader@example.test',
+          role: 'user',
+          status: 'disabled',
+        },
+      ]
+      const record = (id, title, extra = {}) => ({
+        id,
+        title,
+        name: title,
+        description: '用于验证列表与编辑表单的测试内容',
+        status: 'active',
+        sortOrder: 0,
+        ...extra,
+      })
+      const datasets = {
+        '/user/list': users,
+        '/admin/music': [
+          record('song-1', '日落之后', { artist: '测试歌手', album: '城市漫游', duration: 240 }),
+          record('song-2', '夜航', { artist: '独立乐队', status: 'disabled', sortOrder: 1 }),
+        ],
+        '/admin/gallery/albums': [
+          record('album-1', '城市与远方'),
+          record('album-2', '日常片刻', { status: 'disabled', sortOrder: 1 }),
+        ],
+        '/admin/gallery/media': [
+          record('media-1', '山间晨光', { albumId: 'album-1', type: 'image' }),
+          record('media-2', '海边黄昏', { albumId: 'album-2', type: 'video', status: 'disabled' }),
+        ],
+        '/admin/navigation/categories': [
+          record('cat-1', '设计资源', { parentId: null }),
+          record('cat-2', '灵感与工具', { parentId: 'cat-1', sortOrder: 1 }),
+        ],
+        '/admin/navigation/sites': [
+          record('site-1', '设计灵感库', { categoryId: 'cat-2', url: 'https://example.test' }),
+          record('site-2', '前端工具集', { categoryId: 'cat-2', status: 'disabled' }),
+        ],
+      }
+      // The adapter is the only transport; clear the real-session request interceptor.
+      request.interceptors.request.clear()
+      request.defaults.adapter = async (config) => {
+        if (config.method !== 'get') throw new Error('视觉检查页面不保存或删除数据')
+        await new Promise((resolve) => setTimeout(resolve, state.value === 'loading' ? 12000 : 150))
+        if (state.value === 'error') throw new Error('测试错误：列表暂时不可用，请重新加载')
+        const q = config.params || {}
+        const list = (state.value === 'empty' ? [] : datasets[config.url] || []).filter(
+          (item) =>
+            (!q.keyword || JSON.stringify(item).includes(q.keyword)) &&
+            (!q.status || item.status === q.status) &&
+            (!q.albumId || item.albumId === q.albumId) &&
+            (!q.categoryId || item.categoryId === q.categoryId) &&
+            (q.parentId === undefined || item.parentId === (q.parentId || null)),
+        )
+        const page = q.page || 1,
+          size = q.pageSize || 10
+        return {
+          config,
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          data: {
+            data: {
+              code: 200,
+              message: '测试数据',
+              data: { list: list.slice((page - 1) * size, page * size), total: list.length },
+            },
+          },
+        }
+      }
+      const pinia = createPinia()
+      useUserInfoStore(pinia).setUserInfo({ token: 'fixture-only-no-network', user })
+      const app = createApp({
+        setup() {
+          const dark = ref(false),
+            revision = ref(0)
+          const viewport = ref({ width: innerWidth, height: innerHeight })
+          const resize = () => {
+            viewport.value = { width: innerWidth, height: innerHeight }
+          }
+          onMounted(() => window.addEventListener('resize', resize))
+          onBeforeUnmount(() => window.removeEventListener('resize', resize))
+          provide(
+            windowBoundsKey,
+            computed(() => ({
+              left: 0,
+              top: 90,
+              width: viewport.value.width,
+              height: Math.max(320, viewport.value.height - 90),
+            })),
+          )
+          return () => [
+            h('nav', { class: 'fixture-controls', 'aria-label': '测试场景' }, [
+              h('strong', '测试数据 · 不访问真实接口'),
+              h(
+                'button',
+                {
+                  onClick: () => {
+                    dark.value = !dark.value
+                    document.documentElement.dataset.theme = dark.value ? 'dark' : 'light'
+                  },
+                },
+                dark.value ? '切换明亮' : '切换深色',
+              ),
+              ...[
+                ['normal', '正常'],
+                ['empty', '空数据'],
+                ['error', '加载失败'],
+                ['loading', '加载中'],
+              ].map(([value, label]) =>
+                h(
+                  'button',
+                  {
+                    onClick: () => {
+                      state.value = value
+                      revision.value++
+                    },
+                  },
+                  label,
+                ),
+              ),
+            ]),
+            h(ControlPanel, { key: revision.value, title: '控制面板（测试数据）', visible: true }),
+          ]
+        },
+      })
+      app.use(pinia)
+      app.component('AppSkeleton', AppSkeleton)
+      app.directive('reveal', {})
+      app.directive('dialog-motion', {})
+      app.mount('#app')
+    </script>
+  </body>
+</html>

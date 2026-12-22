@@ -54,6 +54,11 @@ function search() {
   message.value = ''
   void loadUsers()
 }
+function resetFilters() {
+  keyword.value = ''
+  status.value = ''
+  search()
+}
 
 function changePage(page: number) {
   if (loading.value || page < 1 || page > pageCount.value) return
@@ -117,14 +122,35 @@ onBeforeUnmount(() => dialog.value?.close())
   <section v-reveal.self class="users" aria-label="用户管理">
     <header class="users__header">
       <div>
-        <p class="users__breadcrumb">控制面板 / 用户管理</p>
         <h1>用户管理</h1>
-        <p class="users__description">查看和维护用户账号、角色与状态</p>
+        <p class="users__description">管理账号资料、角色与访问状态。</p>
       </div>
       <button class="primary-button" type="button" :disabled="saving" @click="openDialog('create')">
         <span aria-hidden="true">＋</span> 新增用户
       </button>
     </header>
+    <div class="panel-summary" aria-label="用户列表概况">
+      <div>
+        <span>匹配用户</span><strong>{{ loading || error ? '—' : total }}<small>位</small></strong>
+        <p>当前筛选结果</p>
+      </div>
+      <div>
+        <span>本页正常</span
+        ><strong
+          >{{ loading || error ? '—' : users.filter((user) => user.status === 'active').length
+          }}<small>位</small></strong
+        >
+        <p>当前页可用账号</p>
+      </div>
+      <div>
+        <span>本页管理员</span
+        ><strong
+          >{{ loading || error ? '—' : users.filter((user) => user.role === 'admin').length
+          }}<small>位</small></strong
+        >
+        <p>当前页管理角色</p>
+      </div>
+    </div>
 
     <form class="users__toolbar" role="search" @submit.prevent="search">
       <input
@@ -147,10 +173,29 @@ onBeforeUnmount(() => dialog.value?.close())
       >
         刷新
       </button>
+      <button
+        v-if="keyword || status || query.keyword || query.status"
+        class="filter-reset"
+        type="button"
+        :disabled="loading || saving"
+        @click="resetFilters"
+      >
+        重置
+      </button>
     </form>
 
     <p v-if="message" class="users__notice" role="status">{{ message }}</p>
-    <div class="users__table-wrap" :aria-busy="loading">
+    <div class="panel-list-heading">
+      <h2>用户列表 <span>{{ loading || error ? '—' : total }}</span></h2>
+      <p>账号信息与访问权限</p>
+    </div>
+    <div
+      class="users__table-wrap"
+      :aria-busy="loading"
+      tabindex="0"
+      role="region"
+      aria-label="可横向滚动的用户表格"
+    >
       <table>
         <caption class="sr-only">
           用户列表
@@ -178,7 +223,11 @@ onBeforeUnmount(() => dialog.value?.close())
                 </div>
               </div>
             </td>
-            <td>{{ roleName(user.role) }}</td>
+            <td>
+              <span class="role-badge" :class="{ 'role-badge--admin': user.role === 'admin' }">{{
+                roleName(user.role)
+              }}</span>
+            </td>
             <td>
               <span
                 class="status-badge"
@@ -219,7 +268,17 @@ onBeforeUnmount(() => dialog.value?.close())
         <button class="secondary-button" type="button" @click="loadUsers">重新加载</button>
       </div>
       <div v-else-if="!users.length" class="users__empty" role="status">
-        <span class="empty-icon" aria-hidden="true">♙</span>
+        <svg
+          class="empty-icon"
+          viewBox="0 0 48 48"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+          aria-hidden="true"
+        >
+          <circle cx="24" cy="16" r="7" />
+          <path d="M10 39v-3a14 14 0 0 1 28 0v3M6 7h8M10 3v8" />
+        </svg>
         <strong>{{ query.keyword || query.status ? '未找到符合条件的用户' : '暂无用户' }}</strong>
         <p>
           {{
@@ -254,7 +313,8 @@ onBeforeUnmount(() => dialog.value?.close())
       </div>
     </footer>
 
-    <dialog v-dialog-motion
+    <dialog
+      v-dialog-motion
       ref="dialog"
       class="user-dialog"
       :aria-labelledby="titleId"
@@ -265,12 +325,36 @@ onBeforeUnmount(() => dialog.value?.close())
           <h2 :id="titleId">
             {{ mode === 'delete' ? '删除用户' : mode === 'edit' ? '编辑用户' : '新增用户' }}
           </h2>
+          <button
+            type="button"
+            class="dialog-close"
+            aria-label="关闭用户编辑弹窗"
+            :disabled="saving"
+            @click="closeDialog"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
         </header>
         <div v-if="mode === 'delete'" class="user-dialog__body">
           <p>确定删除用户「{{ selectedUser?.userName || selectedUser?.email }}」吗？</p>
           <p class="delete-hint">删除后将无法恢复，请确认后再操作。</p>
         </div>
         <div v-else class="user-dialog__body user-form">
+          <p class="editor-intro">
+            {{
+              mode === 'edit'
+                ? '更新账号资料，保存后立即生效。'
+                : '填写基本信息，为新成员创建账号。'
+            }}
+          </p>
           <label
             >用户名 <span class="required">*</span
             ><input
@@ -354,348 +438,4 @@ onBeforeUnmount(() => dialog.value?.close())
   </section>
 </template>
 
-<style scoped lang="scss">
-.users {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  gap: 18px;
-  padding: 12px 12px 4px;
-  color: var(--app-window-color);
-  font-size: 13px;
-
-  &__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  &__breadcrumb {
-    margin-bottom: 12px;
-    font-size: 12px;
-    opacity: 0.5;
-  }
-  h1 {
-    font-size: 24px;
-    font-weight: 650;
-    letter-spacing: -0.5px;
-  }
-  &__description {
-    margin-top: 4px;
-    font-size: 12px;
-    opacity: 0.55;
-  }
-  &__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  &__toolbar > input {
-    flex: 1 1 160px;
-    width: 100px;
-  }
-  &__toolbar > select {
-    width: 112px;
-  }
-  &__notice {
-    padding: 9px 12px;
-    border-radius: 8px;
-    background: #21865718;
-    color: var(--app-success);
-  }
-  &__table-wrap {
-    flex: 1;
-    overflow-x: auto;
-    border: 1px solid #8883;
-    border-radius: 10px;
-  }
-  &__empty {
-    display: flex;
-    min-height: 190px;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 10px;
-    padding: 24px;
-    text-align: center;
-  }
-  &__empty > p {
-    max-width: 420px;
-    font-size: 12px;
-    opacity: 0.6;
-    overflow-wrap: anywhere;
-  }
-  &__pagination {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 12px;
-  }
-  &__pagination > span {
-    opacity: 0.55;
-  }
-  &__pagination > div {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-}
-
-button {
-  cursor: pointer;
-  transition: background-color 120ms;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid #0067c0;
-  outline-offset: 2px;
-}
-.primary-button,
-.secondary-button,
-.danger-button {
-  min-height: 34px;
-  padding: 6px 13px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.primary-button {
-  background: #0067c0;
-  color: white;
-}
-.primary-button:hover:enabled {
-  background: #005aa8;
-}
-.danger-button {
-  background: #c73838;
-  color: white;
-}
-.danger-button:hover:enabled {
-  background: #ad2929;
-}
-.secondary-button {
-  border-color: #8884;
-  background: var(--app-window-background-color);
-  color: inherit;
-}
-.secondary-button:hover:enabled {
-  background: var(--app-window-header-option-bg);
-}
-input,
-select,
-textarea {
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid #8885;
-  border-radius: 7px;
-  background: var(--app-window-background-color);
-  color: inherit;
-  font-size: 12px;
-}
-input:disabled,
-select:disabled,
-textarea:disabled {
-  opacity: 0.6;
-}
-table {
-  width: 100%;
-  min-width: 590px;
-  border-collapse: collapse;
-  font-size: 12px;
-  text-align: left;
-}
-th {
-  padding: 11px 14px;
-  background: var(--app-window-header-option-bg);
-  font-weight: 500;
-  white-space: nowrap;
-}
-td {
-  padding: 14px;
-  border-top: 1px solid #8882;
-}
-tbody tr:hover {
-  background: #88888808;
-}
-.user-identity {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 260px;
-}
-.user-identity > div {
-  min-width: 0;
-}
-.user-identity strong {
-  font-size: 12px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.user-avatar {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #0067c01a;
-  color: var(--app-accent);
-  font-size: 15px;
-  font-weight: 600;
-}
-.user-email {
-  display: block;
-  margin-top: 3px;
-  opacity: 0.55;
-  overflow-wrap: anywhere;
-  font-size: 12px;
-}
-.self-badge {
-  margin-left: 6px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #8882;
-  font-size: 12px;
-}
-.status-badge {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: #8882;
-  white-space: nowrap;
-}
-.status-badge--active {
-  background: #21865718;
-  color: var(--app-success);
-}
-.user-date {
-  white-space: nowrap;
-  opacity: 0.65;
-}
-.row-actions {
-  display: flex;
-  gap: 12px;
-  white-space: nowrap;
-}
-.row-actions button {
-  padding: 2px 0;
-  border: none;
-  background: transparent;
-  color: var(--app-accent);
-  font-size: 12px;
-}
-.row-actions .danger-text {
-  color: var(--app-danger);
-}
-.empty-icon {
-  font-size: 32px;
-  opacity: 0.3;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.user-dialog {
-  position: fixed;
-  inset: 0;
-  width: min(440px, calc(100vw - 32px));
-  max-height: calc(100dvh - 40px);
-  margin: auto;
-  padding: 0;
-  overflow-y: auto;
-  border: 1px solid #8884;
-  border-radius: 14px;
-  background: var(--app-window-background-color);
-  color: var(--app-window-color);
-  box-shadow: 0 24px 80px #0004;
-  font-size: 13px;
-
-  &::backdrop {
-    background: #0005;
-  }
-  &__header {
-    padding: 22px 24px 16px;
-  }
-  h2 {
-    font-size: 19px;
-  }
-  &__body {
-    padding: 0 24px 20px;
-  }
-  &__footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 16px 24px;
-    border-top: 1px solid #8883;
-  }
-  &__error {
-    margin: 0 24px 16px;
-    color: var(--app-danger);
-    font-size: 12px;
-  }
-}
-.user-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  label {
-    display: block;
-    font-size: 12px;
-  }
-  input,
-  select,
-  textarea {
-    display: block;
-    width: 100%;
-    margin-top: 6px;
-  }
-  textarea {
-    resize: vertical;
-  }
-  &__row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-  &__hint {
-    font-size: 12px;
-    opacity: 0.6;
-  }
-}
-.required {
-  color: var(--app-danger);
-}
-.delete-hint {
-  margin-top: 12px;
-  opacity: 0.6;
-  font-size: 12px;
-}
-
-
-.users { padding: 24px; overflow-y: auto; min-height: 0; flex: 1; }
-.users__breadcrumb, .users__description, .users__empty > p, .users__pagination > span, .user-email, .user-date, .delete-hint { opacity: 1; color: var(--app-text-secondary); }
-.users__toolbar { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface-soft); }
-.users__table-wrap { flex-shrink: 0; min-height: 220px; border-color: var(--app-border); }
-.primary-button, .secondary-button, .danger-button { min-height: 40px; font-size: 13px; border-radius: 8px; }
-.primary-button { color: var(--app-on-accent); background: var(--app-accent); }
-input, select, textarea { min-height: 40px; border-color: var(--app-border); background: var(--app-input-bg); font-size: 14px; }
-th { background: var(--app-surface-soft); }
-tbody tr:hover { background: var(--app-hover); }
-.row-actions button { min-height: 32px; }
-@container os-window (max-width: 560px) { .users { padding: 16px; } .users__toolbar { padding: 12px; } }
-</style>
+<style scoped lang="scss" src="../panel-content.scss"></style>

@@ -15,23 +15,34 @@ export function useUserManagement() {
   const query = reactive<UserListQuery>({ page: 1, pageSize: 10, keyword: '', status: '' })
   const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)))
   let controller: AbortController | undefined
+  // List refreshes and writes have separate lifetimes; closing the view cancels both.
+  let mutationController: AbortController | undefined
   let requestId = 0
   let disposed = false
   const messageOf = (error: unknown) =>
     error instanceof Error ? error.message : '请求失败，请稍后重试'
 
   async function loadUsers() {
+    if (disposed) return
     controller?.abort()
     const id = ++requestId
     controller = new AbortController()
     error.value = ''
     users.value = []
     total.value = 0
-    if (!userStore.isAuthenticated || disposed) return
+    loading.value = false
+    if (!userStore.isAuthenticated) return
+    const token = userStore.data.token
     loading.value = true
     try {
       const data = await getUsersApi({ ...query }, controller.signal)
-      if (disposed || id !== requestId || !userStore.isAuthenticated) return
+      if (
+        disposed ||
+        id !== requestId ||
+        !userStore.isAuthenticated ||
+        userStore.data.token !== token
+      )
+        return
       // 删除或其他管理者修改数据后，回到仍有数据的最后一页。
       const lastPage = Math.max(1, Math.ceil(data.total / query.pageSize))
       if (query.page > lastPage) {
@@ -42,7 +53,12 @@ export function useUserManagement() {
       users.value = data.list
       total.value = data.total
     } catch (reason) {
-      if (!disposed && id === requestId && userStore.isAuthenticated)
+      if (
+        !disposed &&
+        id === requestId &&
+        userStore.isAuthenticated &&
+        userStore.data.token === token
+      )
         error.value = messageOf(reason)
     } finally {
       if (id === requestId) loading.value = false
@@ -52,12 +68,14 @@ export function useUserManagement() {
   async function saveUser(data: ManagedUserInput, user?: ManagedUser): Promise<boolean> {
     if (saving.value || !userStore.isAuthenticated || disposed) return false
     saving.value = true
+    mutationController = new AbortController()
+    const token = userStore.data.token
     mutationError.value = ''
     message.value = ''
     try {
-      if (user) await editUserApi(user._id, data)
-      else await createUserApi(data)
-      if (disposed || !userStore.isAuthenticated) return false
+      if (user) await editUserApi(user._id, data, mutationController.signal)
+      else await createUserApi(data, mutationController.signal)
+      if (disposed || !userStore.isAuthenticated || userStore.data.token !== token) return false
       if (user?._id === userStore.data.user._id) {
         const { userName, email, role, status, desc } = data
         Object.assign(userStore.data.user, { userName, email, role, status, desc })
@@ -66,7 +84,7 @@ export function useUserManagement() {
       await loadUsers()
       return true
     } catch (reason) {
-      mutationError.value = messageOf(reason)
+      if (!disposed && userStore.data.token === token) mutationError.value = messageOf(reason)
       return false
     } finally {
       saving.value = false
@@ -80,16 +98,18 @@ export function useUserManagement() {
       return false
     }
     saving.value = true
+    mutationController = new AbortController()
+    const token = userStore.data.token
     mutationError.value = ''
     message.value = ''
     try {
-      await deleteUserApi(user._id)
-      if (disposed || !userStore.isAuthenticated) return false
+      await deleteUserApi(user._id, mutationController.signal)
+      if (disposed || !userStore.isAuthenticated || userStore.data.token !== token) return false
       message.value = '用户已删除'
       await loadUsers()
       return true
     } catch (reason) {
-      mutationError.value = messageOf(reason)
+      if (!disposed && userStore.data.token === token) mutationError.value = messageOf(reason)
       return false
     } finally {
       saving.value = false
@@ -100,6 +120,7 @@ export function useUserManagement() {
     disposed = true
     ++requestId
     controller?.abort()
+    mutationController?.abort()
   })
 
   return {

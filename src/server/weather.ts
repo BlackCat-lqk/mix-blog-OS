@@ -11,16 +11,29 @@ const numberOrNull = (value: unknown): number | null =>
 
 async function request<T>(url: URL, signal?: AbortSignal): Promise<T> {
   const timeout = AbortSignal.timeout(15000)
-  const response = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
-  if (!response.ok) throw new Error(response.status === 429 ? '查询过于频繁，请稍后重试' : '天气服务暂时不可用，请稍后重试')
+  const response = await fetch(url, {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  })
+  if (!response.ok)
+    throw new Error(
+      response.status === 429 ? '查询过于频繁，请稍后重试' : '天气服务暂时不可用，请稍后重试',
+    )
   return response.json()
 }
 
-export async function searchWeatherCities(query: string, signal?: AbortSignal): Promise<WeatherCity[]> {
+export async function searchWeatherCities(
+  query: string,
+  signal?: AbortSignal,
+): Promise<WeatherCity[]> {
   const keyword = query.trim()
   if (keyword.length < 2) return []
   const url = new URL('https://geocoding-api.open-meteo.com/v1/search')
-  url.search = new URLSearchParams({ name: keyword, count: '8', language: 'zh', format: 'json' }).toString()
+  url.search = new URLSearchParams({
+    name: keyword,
+    count: '8',
+    language: 'zh',
+    format: 'json',
+  }).toString()
   const data = await request<WeatherGeocodingResponse>(url, signal)
   return (data.results ?? [])
     .filter((city) => Number.isFinite(city.latitude) && Number.isFinite(city.longitude))
@@ -35,10 +48,16 @@ export async function searchWeatherCities(query: string, signal?: AbortSignal): 
 
 export function normalizeForecast(data: WeatherApiResponse): WeatherForecast {
   const current = data.current
-  if (!current || numberOrNull(current.temperature_2m) === null
-    || numberOrNull(current.weather_code) === null || typeof current.time !== 'string'
-    || !Array.isArray(data.hourly?.time) || !data.hourly.time.length
-    || !Array.isArray(data.daily?.time) || !data.daily.time.length) {
+  if (
+    !current ||
+    numberOrNull(current.temperature_2m) === null ||
+    numberOrNull(current.weather_code) === null ||
+    typeof current.time !== 'string' ||
+    !Array.isArray(data.hourly?.time) ||
+    !data.hourly.time.length ||
+    !Array.isArray(data.daily?.time) ||
+    !data.daily.time.length
+  ) {
     throw new Error('天气数据不完整，请重试')
   }
   // Open-Meteo timestamps are local to the requested city, independent of the browser timezone.
@@ -81,14 +100,19 @@ export function normalizeForecast(data: WeatherApiResponse): WeatherForecast {
   }
 }
 
-export async function getWeather(city: WeatherCity, signal?: AbortSignal): Promise<WeatherForecast> {
+export async function getWeather(
+  city: WeatherCity,
+  signal?: AbortSignal,
+): Promise<WeatherForecast> {
   const url = new URL('https://api.open-meteo.com/v1/forecast')
   url.search = new URLSearchParams({
     latitude: String(city.latitude),
     longitude: String(city.longitude),
-    current: 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure',
+    current:
+      'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure',
     hourly: 'temperature_2m,weather_code,is_day,precipitation_probability',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max',
+    daily:
+      'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max',
     timezone: 'auto',
     forecast_days: '10',
     temperature_unit: 'celsius',
@@ -100,15 +124,20 @@ export async function getWeather(city: WeatherCity, signal?: AbortSignal): Promi
 
 export function weatherConditions(code: number | null, isDay = true): WeatherConditions {
   if (code === 0) return { label: isDay ? '晴' : '晴朗', kind: 'clear' }
-  if (code === 1 || code === 2) return { label: code === 1 ? '大部晴朗' : '多云', kind: 'partly-cloudy' }
+  if (code === 1 || code === 2)
+    return { label: code === 1 ? '大部晴朗' : '多云', kind: 'partly-cloudy' }
   if (code === 3) return { label: '阴', kind: 'cloudy' }
   if (code === 45 || code === 48) return { label: code === 48 ? '雾凇' : '雾', kind: 'fog' }
   if (code !== null && [51, 53, 55, 56, 57].includes(code)) return { label: '毛毛雨', kind: 'rain' }
   if (code !== null && [61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
-    return { label: [65, 67, 82].includes(code) ? '大雨' : [61, 80].includes(code) ? '小雨' : '雨', kind: 'rain' }
+    return {
+      label: [65, 67, 82].includes(code) ? '大雨' : [61, 80].includes(code) ? '小雨' : '雨',
+      kind: 'rain',
+    }
   }
   if (code !== null && [71, 73, 75, 77, 85, 86].includes(code)) return { label: '雪', kind: 'snow' }
-  if (code !== null && [95, 96, 99].includes(code)) return { label: code === 95 ? '雷雨' : '雷雨伴冰雹', kind: 'storm' }
+  if (code !== null && [95, 96, 99].includes(code))
+    return { label: code === 95 ? '雷雨' : '雷雨伴冰雹', kind: 'storm' }
   return { label: '天气未知', kind: 'unknown' }
 }
 
@@ -117,11 +146,14 @@ export function temperature(value: number | null | undefined) {
 }
 
 export function weekday(date: string) {
-  return new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' })
-    .format(new Date(`${date}T12:00:00Z`))
+  return new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' }).format(
+    new Date(`${date}T12:00:00Z`),
+  )
 }
 
 export function windDirection(degrees: number | null) {
   if (degrees === null) return '—'
-  return ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][Math.round(degrees / 45) % 8] ?? '—'
+  return (
+    ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][Math.round(degrees / 45) % 8] ?? '—'
+  )
 }

@@ -44,7 +44,9 @@ export function useMusicPlayer() {
   let history: string[] = []
   let historyIndex = -1
   let lyricsController: AbortController | undefined
-  const queue = computed(() => tracks.value.filter((track) => track.source === currentTrack.value?.source))
+  const queue = computed(() =>
+    tracks.value.filter((track) => track.source === currentTrack.value?.source),
+  )
 
   const loadOnlineLyrics = async (track = currentTrack.value) => {
     lyricsController?.abort()
@@ -58,10 +60,13 @@ export function useMusicPlayer() {
       const response = await fetch(track.lyricsUrl, { signal: controller.signal })
       if (!response.ok) throw new Error('歌词加载失败，请重试')
       const text = await response.text()
-      const target = tracks.value.find((item) => item.id === track.id && item.lyricsUrl === track.lyricsUrl)
+      const target = tracks.value.find(
+        (item) => item.id === track.id && item.lyricsUrl === track.lyricsUrl,
+      )
       if (!disposed && !controller.signal.aborted && target) target.lyrics = parseLyrics(text)
     } catch (cause) {
-      if (!disposed && !controller.signal.aborted) lyricsError.value = cause instanceof Error ? cause.message : '歌词加载失败，请重试'
+      if (!disposed && !controller.signal.aborted)
+        lyricsError.value = cause instanceof Error ? cause.message : '歌词加载失败，请重试'
     } finally {
       if (!disposed && !controller.signal.aborted) lyricsLoading.value = false
     }
@@ -110,7 +115,11 @@ export function useMusicPlayer() {
   const selectTrack = (id: string, autoplay = true, record = true) => {
     const track = tracks.value.find((item) => item.id === id)
     if (!track || disposed) return
-    if (currentTrack.value && currentTrack.value.source !== track.source) { history = []; historyIndex = -1; shuffleBag = [] }
+    if (currentTrack.value && currentTrack.value.source !== track.source) {
+      history = []
+      historyIndex = -1
+      shuffleBag = []
+    }
     if (record) remember(id)
     if (currentId.value !== id) {
       pause()
@@ -247,7 +256,8 @@ export function useMusicPlayer() {
     }
     if (!supported && files.length) error.value = '请选择音频、LRC 歌词或封面图片。'
     else if (supported) error.value = ''
-    if (!currentTrack.value || currentTrack.value.source === 'local') shuffleBag = shuffled([...shuffleBag, ...added])
+    if (!currentTrack.value || currentTrack.value.source === 'local')
+      shuffleBag = shuffled([...shuffleBag, ...added])
     if (!currentId.value && tracks.value[0]) selectTrack(tracks.value[0].id, false)
     const lyrics: Promise<void>[] = []
     for (const track of tracks.value) {
@@ -264,15 +274,28 @@ export function useMusicPlayer() {
 
   const setOnlineTracks = (items: OnlineMusic[]) => {
     if (disposed) return
-    const previous = new Map(tracks.value.filter((track) => track.source === 'online').map((track) => [track.id, track]))
+    const previous = new Map(
+      tracks.value.filter((track) => track.source === 'online').map((track) => [track.id, track]),
+    )
     const playing = currentTrack.value
     const online: MusicTrack[] = items.map((item) => ({
-      id: item.id, source: 'online', fileName: item.fileName, title: item.title, artist: item.artist,
-      url: item.url, coverUrl: item.coverUrl, lyricsUrl: item.lyricsUrl, duration: item.duration,
-      lyrics: previous.get(item.id)?.lyricsUrl === item.lyricsUrl ? previous.get(item.id)!.lyrics : { lines: [], text: '' },
+      id: item.id,
+      source: 'online',
+      fileName: item.fileName,
+      title: item.title,
+      artist: item.artist,
+      url: item.url,
+      coverUrl: item.coverUrl,
+      lyricsUrl: item.lyricsUrl,
+      duration: item.duration,
+      lyrics:
+        previous.get(item.id)?.lyricsUrl === item.lyricsUrl
+          ? previous.get(item.id)!.lyrics
+          : { lines: [], text: '' },
     }))
     // Keep the current song playing when searching or paging to a different result set.
-    if (playing?.source === 'online' && !online.some((item) => item.id === playing.id)) online.unshift(playing)
+    if (playing?.source === 'online' && !online.some((item) => item.id === playing.id))
+      online.unshift(playing)
     tracks.value = [...tracks.value.filter((track) => track.source === 'local'), ...online]
     const ids = new Set(queue.value.map((track) => track.id))
     history = history.filter((id) => ids.has(id))

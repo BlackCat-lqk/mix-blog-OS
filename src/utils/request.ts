@@ -1,57 +1,67 @@
-import axios from "axios";
-import { useUserInfoStore } from "@/stores/userInfo";
+import axios, { type InternalAxiosRequestConfig } from 'axios'
+import { useUserInfoStore } from '@/stores/userInfo'
 
 const service = axios.create({
-  baseURL: "/api",
-  timeout: 10000 * 60, // 请求超时时间（10分钟）
-});
+  baseURL: '/api',
+  timeout: 15_000,
+})
 
-// 请求拦截器
-service.interceptors.request.use(
-  (config) => {
-    // 在请求发送之前做一些处理
-    const userData = localStorage.getItem("userInfo");
-    const token = userData ? JSON.parse(userData).data.token : "";
-    if (token) {
-      // 让每个请求携带token-- ['X-Token']为自定义key 请根据实际情况自行修改
-      config.headers["Authorization"] = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  },
-);
+service.interceptors.request.use((config) => {
+  // Pinia is the source of truth. Damaged or unavailable localStorage must not
+  // block requests, and a recently changed token must take effect immediately.
+  const token = useUserInfoStore().data?.token
+  if (typeof token === 'string' && token) {
+    config.headers['Authorization'] = `Bearer ${token}`
+  }
+  return config
+})
+
+function expireSession(config?: InternalAxiosRequestConfig) {
+  const store = useUserInfoStore()
+  // A delayed 401 for an old token must not sign out a newly established session.
+  if (!config || config.headers.Authorization === `Bearer ${store.data.token}`)
+    store.removeUserInfo()
+}
 
 // 响应拦截器
 service.interceptors.response.use(
   (response) => {
-    const res = response.data;
-    if (res.data.code === 200) {
-      return res;
+    const res = response.data
+    const payload = res?.data
+    if (payload?.code === 200) {
+      return res
     } else {
-      if (res.data.code === 401) useUserInfoStore().removeUserInfo();
-      return Promise.reject(new Error(res.data.message || "Unknown error"));
+      if (payload?.code === 401) expireSession(response.config)
+      const message =
+        typeof payload?.message === 'string' && payload.message
+          ? payload.message
+          : '服务器响应格式不正确，请稍后重试'
+      return Promise.reject(new Error(message))
     }
   },
   (error) => {
-    if (error.response?.status === 401) useUserInfoStore().removeUserInfo();
+    // Preserve cancellation identity so callers can distinguish it from failures.
+    if (error.code === 'ERR_CANCELED') return Promise.reject(error)
+    if (error.response?.status === 401) expireSession(error.config)
     const payload = error.response?.data as
-      | { data?: { message?: string }; message?: string }
-      | undefined;
+      | { data?: { message?: unknown }; message?: unknown }
+      | undefined
     const fallback = [502, 503, 504].includes(error.response?.status)
-      ? "服务暂时无法连接，请稍后重试"
+      ? '服务暂时无法连接，请稍后重试'
       : error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
-        ? "连接超时，请检查网络后重试"
+        ? '连接超时，请检查网络后重试'
         : !error.response
-          ? "网络连接异常，请检查网络后重试"
-          : error.message || "请求失败，请稍后重试";
-    const msg = payload?.data?.message ?? payload?.message ?? fallback;
-    const retryAfter = Number(error.response?.headers?.["retry-after"]);
-    return Promise.reject(Object.assign(new Error(msg), {
-      retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
-    }));
+          ? '网络连接异常，请检查网络后重试'
+          : error.message || '请求失败，请稍后重试'
+    const message = payload?.data?.message ?? payload?.message
+    const msg = typeof message === 'string' && message ? message : fallback
+    const retryAfter = Number(error.response?.headers?.['retry-after'])
+    return Promise.reject(
+      Object.assign(new Error(msg), {
+        retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+      }),
+    )
   },
-);
+)
 
-export default service;
+export default service

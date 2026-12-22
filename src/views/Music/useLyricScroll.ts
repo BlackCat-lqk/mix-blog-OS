@@ -17,15 +17,24 @@ export function useLyricScroll(
     const viewport = body.value
     if (disposed || !visible() || !following.value || !viewport?.clientHeight) return
     const line = viewport.querySelector<HTMLElement>('[aria-current="true"]')
-    if (!line) { viewport.scrollTo({ top: 0, behavior: 'instant' }); return }
+    if (!line) {
+      viewport.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
     const frame = viewport.getBoundingClientRect()
     // Window restore animations may scale ancestors: convert viewport coordinates back to CSS pixels.
     const scale = viewport.offsetHeight ? frame.height / viewport.offsetHeight : 1
     if (!scale) return
-    const target = Math.max(0, Math.min(viewport.scrollHeight - viewport.clientHeight,
-      viewport.scrollTop + (line.getBoundingClientRect().top - frame.top) / scale
-      - viewport.clientTop - (viewport.clientHeight - line.offsetHeight) / 2,
-    ))
+    const target = Math.max(
+      0,
+      Math.min(
+        viewport.scrollHeight - viewport.clientHeight,
+        viewport.scrollTop +
+          (line.getBoundingClientRect().top - frame.top) / scale -
+          viewport.clientTop -
+          (viewport.clientHeight - line.offsetHeight) / 2,
+      ),
+    )
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     viewport.scrollTo({ top: target, behavior: smooth && !reduced ? 'smooth' : 'instant' })
   }
@@ -34,11 +43,16 @@ export function useLyricScroll(
     await nextTick()
     center(false)
   }
-  const browse = () => { following.value = false }
-  function onKeydown(event: KeyboardEvent) {
-    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Tab'].includes(event.key)) browse()
+  const browse = () => {
+    following.value = false
   }
-  watch(trackId, () => { following.value = true })
+  function onKeydown(event: KeyboardEvent) {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Tab'].includes(event.key))
+      browse()
+  }
+  watch(trackId, () => {
+    following.value = true
+  })
   watch([active, visible, revision, body], () => center(), { flush: 'post' })
   onMounted(() => {
     if (typeof ResizeObserver !== 'undefined') {
@@ -49,6 +63,9 @@ export function useLyricScroll(
     }
     center(false)
   })
-  onBeforeUnmount(() => { disposed = true; observer?.disconnect() })
+  onBeforeUnmount(() => {
+    disposed = true
+    observer?.disconnect()
+  })
   return { following, resume, browse, onKeydown }
 }

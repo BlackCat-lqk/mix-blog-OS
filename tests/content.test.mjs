@@ -1,27 +1,10 @@
+import { loadSource as load, readProject as read } from './helpers/modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import vm from 'node:vm'
-import ts from 'typescript'
+
 import * as Vue from 'vue'
 import { parse, compileScript } from '@vue/compiler-sfc'
 
-const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
-function load(source, imports = {}) {
-  const output = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText
-  const module = { exports: {} }
-  vm.runInThisContext(`(function(require, module, exports) {\n${output}\n})`)(
-    (name) => {
-      if (!(name in imports)) throw new Error(`Unexpected import: ${name}`)
-      return imports[name]
-    },
-    module,
-    module.exports,
-  )
-  return module.exports
-}
 const pending = () => {
   let resolve, reject
   const promise = new Promise((a, b) => {
@@ -137,6 +120,7 @@ test('内容 API 区分公开查询和管理员请求，自动取完分类分页
   await api.saveContent('music', body, 'a/b')
   assert.equal(calls.at(-1)[1], '/admin/music/a%2Fb')
   assert.equal(calls.at(-1)[2], body)
+  assert.equal(calls.at(-1)[3].timeout, 600_000)
   await api.deleteContent('navigation/sites', 'a/b')
   assert.equal(calls.at(-1)[1], '/admin/navigation/sites/a%2Fb')
 })
@@ -150,6 +134,10 @@ test('接口层拒绝错误列表和树结构，取消分页读取后不继续�
   await assert.rejects(() => api.getContentList('music', {}), /格式/)
   response = { list: [{ children: [{}] }] }
   await assert.rejects(() => api.getNavigationTree(), /格式/)
+  for (const list of [[null], [{ children: [null] }]]) {
+    response = { list }
+    await assert.rejects(() => api.getNavigationTree(), /格式/)
+  }
   const controller = new AbortController()
   controller.abort()
   await assert.rejects(() => api.getAllContent('gallery/albums', controller.signal), {
@@ -291,14 +279,48 @@ test('管理表单校验数值、必填字段、链接协议及图片视频上�
 
 test('上传音频允许留空曲目信息自动读取，音乐与图集限制分别为100MB和50MB', () => {
   const { contentPayload, contentManagers, fileRules } = management
-  const body = contentPayload('music', { ...form(), title: '', artist: '', url: '' }, { audio: new File(['audio'], 'song.mp3') })
-  assert.ok(body instanceof FormData); assert.equal(body.has('title'), false); assert.equal(body.has('artist'), false)
+  const body = contentPayload(
+    'music',
+    { ...form(), title: '', artist: '', url: '' },
+    { audio: new File(['audio'], 'song.mp3') },
+  )
+  assert.ok(body instanceof FormData)
+  assert.equal(body.has('title'), false)
+  assert.equal(body.has('artist'), false)
   assert.throws(() => contentPayload('music', { ...form(), title: '' }, {}), /歌曲名/)
-  for (const [resource, key, limit] of [['music', 'url', 100], ['gallery/albums', 'thumbnail', 50], ['gallery/media', 'src', 50], ['gallery/media', 'thumbnail', 50], ['music', 'coverUrl', 5], ['navigation/sites', 'icon', 5]]) {
-    assert.equal(fileRules(resource, contentManagers[resource].fields.find((field) => field.key === key), { type: 'image' }).limit, limit)
+  for (const [resource, key, limit] of [
+    ['music', 'url', 100],
+    ['gallery/albums', 'thumbnail', 50],
+    ['gallery/media', 'src', 50],
+    ['gallery/media', 'thumbnail', 50],
+    ['music', 'coverUrl', 5],
+    ['navigation/sites', 'icon', 5],
+  ]) {
+    assert.equal(
+      fileRules(
+        resource,
+        contentManagers[resource].fields.find((field) => field.key === key),
+        { type: 'image' },
+      ).limit,
+      limit,
+    )
   }
-  assert.throws(() => contentPayload('music', form(), { audio: { size: 100 * 1024 * 1024 + 1, name: 'large.mp3' } }), /100 MB/)
-  assert.throws(() => contentPayload('gallery/albums', { name: '图集', status: 'active', sortOrder: '0', description: '', thumbnail: '' }, { thumbnail: { size: 50 * 1024 * 1024 + 1, name: 'large.png' } }), /50 MB/)
+  assert.throws(
+    () =>
+      contentPayload('music', form(), {
+        audio: { size: 100 * 1024 * 1024 + 1, name: 'large.mp3' },
+      }),
+    /100 MB/,
+  )
+  assert.throws(
+    () =>
+      contentPayload(
+        'gallery/albums',
+        { name: '图集', status: 'active', sortOrder: '0', description: '', thumbnail: '' },
+        { thumbnail: { size: 50 * 1024 * 1024 + 1, name: 'large.png' } },
+      ),
+    /50 MB/,
+  )
 })
 
 function managerFixture(t, overrides = {}, resource = 'music') {

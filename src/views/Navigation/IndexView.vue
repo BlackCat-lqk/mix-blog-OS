@@ -16,15 +16,19 @@ const error = ref('')
 const selectedId = ref('')
 const query = ref('')
 const selectedCategory = computed(() =>
-  categories.value.find((category) => category.children.some((child) => child.id === selectedId.value)),
+  categories.value.find((category) =>
+    category.children.some((child) => child.id === selectedId.value),
+  ),
 )
 const selectedSubcategory = computed(() =>
   selectedCategory.value?.children.find((child) => child.id === selectedId.value),
 )
 const filteredSites = computed(() => {
   const keyword = query.value.trim().toLocaleLowerCase()
-  return (selectedSubcategory.value?.sites ?? []).filter((site) =>
-    !keyword || `${site.title} ${site.description} ${site.url}`.toLocaleLowerCase().includes(keyword),
+  return (selectedSubcategory.value?.sites ?? []).filter(
+    (site) =>
+      !keyword ||
+      `${site.title} ${site.description} ${site.url}`.toLocaleLowerCase().includes(keyword),
   )
 })
 const failedIcons = ref(new Set<string>())
@@ -40,12 +44,15 @@ async function load() {
     const result = await getNavigationTree(current.signal)
     if (current.signal.aborted) return
     categories.value = result
-    if (!result.some((category) => category.children.some((child) => child.id === selectedId.value))) {
+    if (
+      !result.some((category) => category.children.some((child) => child.id === selectedId.value))
+    ) {
       selectedId.value = result.find((category) => category.children.length)?.children[0]?.id ?? ''
     }
     failedIcons.value.clear()
   } catch (cause) {
-    if (!current.signal.aborted) error.value = cause instanceof Error ? cause.message : '导航加载失败'
+    if (!current.signal.aborted)
+      error.value = cause instanceof Error ? cause.message : '导航加载失败'
   } finally {
     if (!current.signal.aborted) loading.value = false
   }
@@ -78,7 +85,10 @@ onBeforeUnmount(() => controller?.abort())
               class="category__item"
               :class="{ 'category__item--active': selectedId === child.id }"
               :aria-current="selectedId === child.id ? 'page' : undefined"
-              @click="selectedId = child.id; query = ''"
+              @click="
+                selectedId = child.id;
+                query = ''
+              "
             >
               <span>{{ child.title }}</span>
               <span class="category__count">{{ child.sites.length }}</span>
@@ -97,10 +107,29 @@ onBeforeUnmount(() => controller?.abort())
           <button type="button" :disabled="loading" @click="load">刷新</button>
         </div>
         <p class="navigation-content__intro">收藏值得一访的好网站，让灵感触手可及。</p>
-        <label class="navigation-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><input v-model="query" type="search" aria-label="搜索当前分类网站" placeholder="搜索当前分类的网站" /></label>
+        <label class="navigation-search"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            aria-hidden="true"
+          >
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m16 16 4.5 4.5" /></svg
+          ><input
+            v-model="query"
+            type="search"
+            aria-label="搜索当前分类网站"
+            placeholder="搜索当前分类的网站"
+        /></label>
       </header>
       <AppSkeleton v-if="loading" variant="cards" :count="6" label="正在加载导航…" />
-      <div v-else-if="error" class="navigation-state" role="alert"><h2>暂时无法加载网站</h2><p>{{ error }}</p><button type="button" @click="load">重新加载</button></div>
+      <div v-else-if="error" class="navigation-state" role="alert">
+        <h2>暂时无法加载网站</h2>
+        <p>{{ error }}</p>
+        <button type="button" @click="load">重新加载</button>
+      </div>
       <div v-else :key="selectedId" v-reveal class="website-grid">
         <a
           v-for="site in filteredSites"
@@ -128,14 +157,34 @@ onBeforeUnmount(() => controller?.abort())
           </div>
           <p class="website-card__description" :title="site.description">{{ site.description }}</p>
         </a>
-        <div v-if="!filteredSites.length" class="navigation-state" role="status"><h2>{{ query.trim() ? '没有找到相关网站' : '这里还有更多可能' }}</h2><p>{{ query.trim() ? '试试其他名称、描述或网址。' : categories.length ? '该分类下暂无网站，试试其他分类。' : '暂无导航分类和网站，请稍后再来看看。' }}</p><button v-if="query.trim()" type="button" @click="query = ''">清除搜索</button></div>
+        <div v-if="!filteredSites.length" class="navigation-state" role="status">
+          <h2>{{ query.trim() ? '没有找到相关网站' : '这里还有更多可能' }}</h2>
+          <p>
+            {{
+              query.trim()
+                ? '试试其他名称、描述或网址。'
+                : categories.length
+                  ? '该分类下暂无网站，试试其他分类。'
+                  : '暂无导航分类和网站，请稍后再来看看。'
+            }}
+          </p>
+          <button v-if="query.trim()" type="button" @click="query = ''">清除搜索</button>
+        </div>
       </div>
     </section>
   </OsWindow>
 </template>
 
 <style scoped lang="scss">
-.navigation-content button { padding: 6px 10px; border: 1px solid #8884; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font-size: 12px; }
+.navigation-content button {
+  padding: 6px 10px;
+  border: 1px solid #8884;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+}
 .navigation-sidebar {
   flex: 0 0 clamp(112px, 22%, 180px);
   min-width: 0;
@@ -343,22 +392,98 @@ onBeforeUnmount(() => controller?.abort())
   outline: 2px solid var(--app-accent);
   outline-offset: -2px;
 }
-.navigation-content__heading h1 { font-size: 28px; }
-.navigation-content__heading > button { margin-left: auto; min-height: 36px; padding-inline: 14px; background: var(--app-surface-soft); }
-.navigation-content__intro { margin-top: 8px; font-size: 13px; color: var(--app-text-secondary); }
-.navigation-search { display: flex; align-items: center; gap: 10px; margin-top: 20px; max-width: 480px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-input-bg); }
-.navigation-search svg { flex-shrink: 0; width: 18px; height: 18px; color: var(--app-text-secondary); }
-.navigation-search input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: var(--app-text); font-size: 14px; }
-.navigation-search:focus-within { outline: 2px solid var(--app-accent); outline-offset: 2px; }
-.navigation-state { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 220px; padding: 24px; border: 1px dashed var(--app-border); border-radius: 12px; text-align: center; background: var(--app-surface-soft); }
-.navigation-state h2 { font-size: 17px; }
-.navigation-state p { font-size: 13px; color: var(--app-text-secondary); overflow-wrap: anywhere; }
+.navigation-content__heading h1 {
+  font-size: 28px;
+}
+.navigation-content__heading > button {
+  margin-left: auto;
+  min-height: 36px;
+  padding-inline: 14px;
+  background: var(--app-surface-soft);
+}
+.navigation-content__intro {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--app-text-secondary);
+}
+.navigation-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  max-width: 480px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-input-bg);
+}
+.navigation-search svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--app-text-secondary);
+}
+.navigation-search input {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--app-text);
+  font-size: 14px;
+}
+.navigation-search:focus-within {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+.navigation-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 220px;
+  padding: 24px;
+  border: 1px dashed var(--app-border);
+  border-radius: 12px;
+  text-align: center;
+  background: var(--app-surface-soft);
+}
+.navigation-state h2 {
+  font-size: 17px;
+}
+.navigation-state p {
+  font-size: 13px;
+  color: var(--app-text-secondary);
+  overflow-wrap: anywhere;
+}
 @container os-window (max-width: 560px) {
-  .navigation-sidebar { flex: 0 0 auto; max-height: 160px; padding: 8px; border-bottom: 1px solid var(--app-border); }
-  .navigation-sidebar__title { margin: 0 4px 8px; font-size: 13px; }
-  .category { display: inline-block; vertical-align: top; margin: 0 8px 0 0; }
-  .category__children { flex-direction: row; flex-wrap: wrap; }
-  .category__item { padding: 8px 10px; }
-  .navigation-content { padding: 20px 16px; }
+  .navigation-sidebar {
+    flex: 0 0 auto;
+    max-height: 160px;
+    padding: 8px;
+    border-bottom: 1px solid var(--app-border);
+  }
+  .navigation-sidebar__title {
+    margin: 0 4px 8px;
+    font-size: 13px;
+  }
+  .category {
+    display: inline-block;
+    vertical-align: top;
+    margin: 0 8px 0 0;
+  }
+  .category__children {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .category__item {
+    padding: 8px 10px;
+  }
+  .navigation-content {
+    padding: 20px 16px;
+  }
 }
 </style>

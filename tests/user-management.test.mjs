@@ -1,29 +1,11 @@
+import { loadSource as loadCode, readProject as read } from './helpers/modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import vm from 'node:vm'
-import ts from 'typescript'
+
 import * as Vue from 'vue'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
 import { parse, compileScript } from '@vue/compiler-sfc'
 
-const root = new URL('../', import.meta.url)
-function loadCode(source, imports) {
-  const output = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText
-  const module = { exports: {} }
-  vm.runInThisContext(`(function(require, module, exports) {\n${output}\n})`)(
-    (id) => {
-      if (!(id in imports)) throw new Error(`Unexpected import: ${id}`)
-      return imports[id]
-    },
-    module,
-    module.exports,
-  )
-  return module.exports
-}
-const read = (file) => fs.readFileSync(new URL(file, root), 'utf8')
 const { useUserInfoStore } = loadCode(read('src/stores/userInfo.ts'), { pinia: { defineStore } })
 const renderer = Vue.createRenderer({
   createComment: () => ({}),
@@ -94,6 +76,88 @@ test('登录状态必须同时有 token 和登录标志', () => {
   assert.equal(store.isAuthenticated, true)
   store.setAuthStatus(false)
   assert.equal(store.isAuthenticated, false)
+})
+
+test('浏览器存储不可写时，退出仍清除内存登录信息', (t) => {
+  const { store } = fixture(t)
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      removeItem() {
+        throw new Error('Storage is disabled')
+      },
+    },
+  })
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor)
+    else delete globalThis.localStorage
+  })
+  assert.doesNotThrow(() => store.removeUserInfo())
+  assert.equal(store.isAuthenticated, false)
+  assert.equal(store.data.token, '')
+})
+
+test('退出期间重新加载会清理 loading，旧查询不能覆盖新会话', async (t) => {
+  const request = pending()
+  const { store, state } = fixture(t, { getUsersApi: () => request.promise })
+  const first = state.loadUsers()
+  store.setAuthStatus(false)
+  await state.loadUsers()
+  assert.equal(state.loading.value, false)
+  store.setAuthStatus(true)
+  store.data.token = 'new-session'
+  request.resolve({ list: [sample('old-session')], total: 1 })
+  await first
+  assert.equal(state.users.value.length, 0)
+
+  const second = pending()
+  const next = fixture(t, { getUsersApi: () => second.promise })
+  const loading = next.state.loadUsers()
+  next.store.data.token = 'another-session'
+  second.resolve({ list: [sample('stale')], total: 1 })
+  await loading
+  assert.equal(next.state.users.value.length, 0)
+})
+
+test('关闭用户管理中止保存和删除，迟到的失败不污染已关闭的窗口', async (t) => {
+  for (const action of ['save', 'delete']) {
+    const request = pending()
+    let signal
+    const { state, app } = fixture(t, {
+      createUserApi: (_data, token) => {
+        signal = token
+        return request.promise
+      },
+      deleteUserApi: (_id, token) => {
+        signal = token
+        return request.promise
+      },
+    })
+    const result = action === 'save' ? state.saveUser(sample()) : state.removeUser(sample())
+    app.unmount()
+    assert.equal(signal.aborted, true)
+    request.reject(new Error('late failure'))
+    assert.equal(await result, false)
+    assert.equal(state.mutationError.value, '')
+    assert.equal(state.message.value, '')
+  }
+})
+
+test('切换会话后，旧保存与删除结果不会报告成功或重新查询', async (t) => {
+  for (const action of ['save', 'delete']) {
+    const request = pending()
+    const { state, store, calls } = fixture(t, {
+      createUserApi: () => request.promise,
+      deleteUserApi: () => request.promise,
+    })
+    const result = action === 'save' ? state.saveUser(sample()) : state.removeUser(sample())
+    store.data.token = 'new-session'
+    request.resolve()
+    assert.equal(await result, false)
+    assert.equal(state.message.value, '')
+    assert.equal(calls.length, 0)
+  }
 })
 
 test('列表使用搜索与分页参数，失败清除旧数据并允许重试', async (t) => {
@@ -219,7 +283,10 @@ test('未登录不请求数据，关闭窗口后中止请求并忽略迟到响�
 test('桌面与应用总览仅向管理员显示控制面板，降权或退出后关闭窗口并阻止重新打开', (t) => {
   const { store } = fixture(t)
   store.setAuthStatus(false)
-  const configs = [{ enName: 'Setting' }, { enName: 'ControlPanel', requiresAuth: true, requiresAdmin: true }]
+  const configs = [
+    { enName: 'Setting' },
+    { enName: 'ControlPanel', requiresAuth: true, requiresAdmin: true },
+  ]
   const { useDesktopWindows } = loadCode(read('src/components/Desktop/useDesktopWindows.ts'), {
     vue: Vue,
   })
@@ -238,11 +305,15 @@ test('桌面与应用总览仅向管理员显示控制面板，降权或退出�
     '@/config/index': configs,
     '@/stores/wallpaper': { useWallpaperStore: () => Vue.reactive({ initialized: false }) },
     '@/stores/userInfo': { useUserInfoStore },
-    '@/assets/setting/images/wallpaper/default-wallpaper1.jpg': { default: '' },
+    '@/config/wallpapers': { defaultWallpaper: '' },
+    '@/utils/desktopCompanion': { initializeDesktopCompanion: () => () => {} },
     '@/components/Desktop/DesktopSidebar.vue': { default: {} },
     '@/components/Desktop/useDesktopWindows': { useDesktopWindows },
     '@/components/OsWindow/windowBounds': { windowBoundsKey: Symbol() },
-    '@/views/Weather/useWeather': { weatherKey: Symbol(), useWeather: () => ({ desktopEnabled: Vue.ref(false) }) },
+    '@/views/Weather/useWeather': {
+      weatherKey: Symbol(),
+      useWeather: () => ({ desktopEnabled: Vue.ref(false) }),
+    },
     '@/components/Desktop/DesktopWeatherCard.vue': { default: {} },
   }).default
   let bindings
@@ -321,8 +392,12 @@ test('接口层阻止未登录请求，拒绝无效列表响应并编码用户 I
   assert.equal(calls.length, 0)
   store.setAuthStatus(true)
   for (const action of [
-    () => api.getUsersApi({}), () => api.createUserApi({}), () => api.editUserApi('id', {}), () => api.deleteUserApi('id'),
-  ]) await assert.rejects(action, /管理员/)
+    () => api.getUsersApi({}),
+    () => api.createUserApi({}),
+    () => api.editUserApi('id', {}),
+    () => api.deleteUserApi('id'),
+  ])
+    await assert.rejects(action, /管理员/)
   assert.equal(calls.length, 0)
   store.data.user.role = 'admin'
   assert.deepEqual(await api.getUsersApi({ page: 1 }), response)

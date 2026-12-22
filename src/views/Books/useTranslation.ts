@@ -2,8 +2,7 @@ import { onBeforeUnmount, ref } from 'vue'
 import type { BookTranslation, TranslationLanguage } from '@/tsInterface/index'
 import { detectTranslationLanguage, translateBookText } from '@/server/translation'
 
-const preferenceKey = 'mix-os-books-translation-language'
-function preferredLanguage(): TranslationLanguage | undefined {
+function preferredLanguage(preferenceKey: string): TranslationLanguage | undefined {
   try {
     const value = localStorage.getItem(preferenceKey)
     if (value === 'en' || value === 'zh-CN') return value
@@ -12,9 +11,9 @@ function preferredLanguage(): TranslationLanguage | undefined {
   }
 }
 
-export function useTranslation() {
+export function useTranslation(preferenceKey = 'mix-os-books-translation-language') {
   const text = ref('')
-  const target = ref<TranslationLanguage>(preferredLanguage() ?? 'zh-CN')
+  const target = ref<TranslationLanguage>(preferredLanguage(preferenceKey) ?? 'zh-CN')
   const result = ref<BookTranslation>()
   const loading = ref(false)
   const error = ref('')
@@ -36,7 +35,8 @@ export function useTranslation() {
     clear()
     text.value = value.trim()
     target.value =
-      preferredLanguage() ?? (detectTranslationLanguage(value) === 'en' ? 'zh-CN' : 'en')
+      preferredLanguage(preferenceKey) ??
+      (detectTranslationLanguage(value) === 'en' ? 'zh-CN' : 'en')
   }
   async function translate() {
     cancel()

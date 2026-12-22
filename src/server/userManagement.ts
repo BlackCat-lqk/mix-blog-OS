@@ -15,23 +15,23 @@ export async function getUsersApi(
   requireLogin()
   const result = await request.get<never, ApiResult<UserListData>>('/user/list', { params, signal })
   const data = result.data.data
-  if (!data || !Array.isArray(data.list) || !Number.isInteger(data.total) || data.total < 0) {
+  if (!data || !Array.isArray(data.list) || !Number.isSafeInteger(data.total) || data.total < 0) {
     throw new Error('用户列表数据格式不正确')
   }
   return data
 }
 
-export async function createUserApi(data: ManagedUserInput) {
+export async function createUserApi(data: ManagedUserInput, signal?: AbortSignal) {
   requireLogin()
-  await request.post('/user/create', data)
+  await request.post('/user/create', data, { signal })
 }
 
-export async function editUserApi(id: string, data: ManagedUserInput) {
+export async function editUserApi(id: string, data: ManagedUserInput, signal?: AbortSignal) {
   requireLogin()
-  await request.put(`/user/${encodeURIComponent(id)}`, data)
+  await request.put(`/user/${encodeURIComponent(id)}`, data, { signal })
 }
 
-export async function deleteUserApi(id: string) {
+export async function deleteUserApi(id: string, signal?: AbortSignal) {
   requireLogin()
-  await request.delete(`/user/${encodeURIComponent(id)}`)
+  await request.delete(`/user/${encodeURIComponent(id)}`, { signal })
 }

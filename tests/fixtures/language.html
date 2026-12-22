@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Language · 界面检查</title>
+    <style>
+      body {
+        margin: 0;
+      }
+      .fixture-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px;
+        background: #e9eee6;
+        color: #263e2f;
+        font:
+          12px/1.5 system-ui,
+          sans-serif;
+      }
+      .fixture-controls button {
+        padding: 7px 12px;
+        border: 1px solid #afbcad;
+        border-radius: 6px;
+        background: #fff;
+        color: #263e2f;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import { computed, createApp, h, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+      import { createPinia } from 'pinia'
+      import Language from '/src/views/Language/IndexView.vue'
+      import AppSkeleton from '/src/components/AppSkeleton.vue'
+      import { windowBoundsKey } from '/src/components/OsWindow/windowBounds.ts'
+      import { publicStore } from '/src/stores/public.ts'
+      import '/src/assets/style/index.scss'
+
+      // This development-only fixture uses the real app and current local learning records.
+      // Theme changes here are temporary and do not write system appearance preferences.
+      const pinia = createPinia()
+      const appearance = publicStore(pinia)
+      const app = createApp({
+        setup() {
+          const dark = ref(false)
+          const viewport = ref({ width: innerWidth, height: innerHeight })
+          const resize = () => {
+            viewport.value = { width: innerWidth, height: innerHeight }
+          }
+          onMounted(() => window.addEventListener('resize', resize))
+          onBeforeUnmount(() => window.removeEventListener('resize', resize))
+          provide(
+            windowBoundsKey,
+            computed(() => ({
+              left: 0,
+              top: 56,
+              width: viewport.value.width,
+              height: viewport.value.height - 56,
+            })),
+          )
+          return () => [
+            h('nav', { class: 'fixture-controls', 'aria-label': '界面测试' }, [
+              h('span', 'Language · 使用当前本机学习记录'),
+              h(
+                'button',
+                {
+                  onClick: () => {
+                    dark.value = !dark.value
+                    document.documentElement.dataset.theme = dark.value ? 'dark' : 'light'
+                    appearance.switchTheme(dark.value ? 'dark' : 'light')
+                  },
+                },
+                dark.value ? '切换明亮' : '切换深色',
+              ),
+            ]),
+            h(Language, { title: 'Language', visible: true }),
+          ]
+        },
+      })
+      app.use(pinia)
+      app.component('AppSkeleton', AppSkeleton)
+      app.directive('reveal', {})
+      app.mount('#app')
+    </script>
+  </body>
+</html>

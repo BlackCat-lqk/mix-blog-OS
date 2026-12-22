@@ -12,7 +12,12 @@ node_modules
 dist
 dist-ssr
 coverage
+artifacts/lighthouse/
+artifacts/about/
 *.local
+.env
+.env.*
+!.env.example
 
 # Editor directories and files
 .vscode/*

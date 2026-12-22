@@ -3,9 +3,13 @@ import { sampleBooks } from './data'
 
 export const booksStorageKey = 'mix-os-books-v1'
 export const maxBookBytes = 512 * 1024
+const maxStoredMobiCharacters = 1024 * 1024
 
 export function bookPages(text: string): string[] {
-  const paragraphs = text.replace(/\r\n?/g, '\n').trim().split(/\n\s*\n/)
+  const paragraphs = text
+    .replace(/\r\n?/g, '\n')
+    .trim()
+    .split(/\n\s*\n/)
   const pages: string[] = []
   let page = ''
   for (const paragraph of paragraphs) {
@@ -27,22 +31,87 @@ export function bookPages(text: string): string[] {
 export function bookProgress(book: Book): number {
   if (book.finished) return 100
   if (!book.started) return 0
-  return Math.round(book.page / bookPages(book.text).length * 100)
+  return Math.round((book.page / paginateBook(book).pages.length) * 100)
+}
+
+export function paginateBook(book: Pick<Book, 'text' | 'chapters'>): {
+  pages: string[]
+  chapters: { title: string; page: number }[]
+} {
+  if (!book.chapters?.length) return { pages: bookPages(book.text), chapters: [] }
+  const pages: string[] = []
+  const chapters: { title: string; page: number }[] = []
+  for (const [index, chapter] of book.chapters.entries()) {
+    chapters.push({ title: chapter.title, page: pages.length })
+    pages.push(...bookPages(book.text.slice(chapter.start, book.chapters[index + 1]?.start)))
+  }
+  return { pages, chapters }
 }
 
 function restoreBook(value: unknown): Book | null {
   if (!value || typeof value !== 'object') return null
   const book = value as Book
-  if (typeof book.id !== 'string' || typeof book.title !== 'string' || typeof book.text !== 'string'
-    || typeof book.author !== 'string' || !['sample', 'local'].includes(book.source)
-    || book.text.length > maxBookBytes) return null
+  if (
+    typeof book.id !== 'string' ||
+    typeof book.title !== 'string' ||
+    typeof book.text !== 'string' ||
+    typeof book.author !== 'string' ||
+    !['sample', 'local'].includes(book.source) ||
+    book.text.length > (book.format === 'mobi' ? maxStoredMobiCharacters : maxBookBytes)
+  )
+    return null
+  const chapters =
+    Array.isArray(book.chapters) &&
+    book.chapters.length <= 10000 &&
+    book.chapters.every(
+      (chapter, index, items) =>
+        chapter &&
+        typeof chapter.title === 'string' &&
+        Number.isInteger(chapter.start) &&
+        chapter.start >= 0 &&
+        chapter.start < book.text.length &&
+        (index === 0 ? chapter.start === 0 : chapter.start > items[index - 1]!.start),
+    )
+      ? book.chapters.map((chapter) => ({
+          title: chapter.title.slice(0, 200),
+          start: chapter.start,
+        }))
+      : undefined
+  const images =
+    Array.isArray(book.images) &&
+    book.images.length <= 10000 &&
+    book.images.length === (book.text.match(/\uFFFC/g)?.length ?? 0) &&
+    book.images.every(
+      (image) =>
+        image &&
+        typeof image.id === 'string' &&
+        /^(?:record|embedded|missing)-\d+$/.test(image.id) &&
+        typeof image.alt === 'string',
+    )
+      ? book.images.map((image) => ({ id: image.id, alt: image.alt.slice(0, 500) }))
+      : undefined
   return {
     ...book,
+    format: book.format === 'mobi' ? 'mobi' : 'txt',
+    chapters,
+    ...(images ? { images } : {}),
+    ...(book.images && !images ? { images: undefined } : {}),
+    ...(book.coverImage && !/^(?:record|embedded)-\d+$/.test(book.coverImage)
+      ? { coverImage: undefined }
+      : {}),
     category: typeof book.category === 'string' ? book.category : '本地书籍',
     subtitle: typeof book.subtitle === 'string' ? book.subtitle : '',
-    palette: ['sage', 'blue', 'ochre', 'rose', 'terracotta', 'plum'].includes(book.palette) ? book.palette : 'sage',
+    palette: ['sage', 'blue', 'ochre', 'rose', 'terracotta', 'plum'].includes(book.palette)
+      ? book.palette
+      : 'sage',
     motif: ['leaf', 'lake', 'hills', 'moon'].includes(book.motif) ? book.motif : 'leaf',
-    page: Math.max(0, Math.min(Number.isInteger(book.page) ? book.page : 0, bookPages(book.text).length - 1)),
+    page: Math.max(
+      0,
+      Math.min(
+        Number.isInteger(book.page) ? book.page : 0,
+        paginateBook({ text: book.text, chapters }).pages.length - 1,
+      ),
+    ),
     started: book.started === true,
     finished: book.finished === true,
     want: book.want === true,
@@ -55,16 +124,29 @@ export function loadBooks(): { books: Book[]; error: string } {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(booksStorageKey) ?? 'null')
     if (value !== null && !Array.isArray(value)) throw new Error('Invalid library')
-    const restored = Array.isArray(value) ? value.map(restoreBook).filter((book): book is Book => book !== null) : []
+    const restored = Array.isArray(value)
+      ? value.map(restoreBook).filter((book): book is Book => book !== null)
+      : []
     const local = restored.filter((book) => book.source === 'local')
     const samples = sampleBooks.map((sample) => {
       const previous = restored.find((book) => book.id === sample.id && book.source === 'sample')
-      return previous ? { ...sample, page: Math.min(previous.page, bookPages(sample.text).length - 1),
-        started: previous.started, want: previous.want, finished: previous.finished, lastRead: previous.lastRead } : { ...sample }
+      return previous
+        ? {
+            ...sample,
+            page: Math.min(previous.page, bookPages(sample.text).length - 1),
+            started: previous.started,
+            want: previous.want,
+            finished: previous.finished,
+            lastRead: previous.lastRead,
+          }
+        : { ...sample }
     })
     return { books: [...local, ...samples], error: '' }
   } catch {
-    return { books: sampleBooks.map((book) => ({ ...book })), error: '无法读取本地书库，当前展示经典试读。请检查浏览器存储权限。' }
+    return {
+      books: sampleBooks.map((book) => ({ ...book })),
+      error: '无法读取本地书库，当前展示经典试读。请检查浏览器存储权限。',
+    }
   }
 }
 
@@ -79,12 +161,38 @@ export function saveBooks(books: Book[]) {
 export async function importTextBook(file: File): Promise<Book> {
   if (!/\.txt$/i.test(file.name)) throw new Error('请选择 UTF-8 编码的 .txt 文件')
   if (file.size > maxBookBytes) throw new Error('单本书籍不能超过 512 KB')
-  const text = (await file.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim()
-  if (!text || text.includes('\0') || text.includes('\uFFFD')) throw new Error('文件为空或不是有效的 UTF-8 文本，请转换编码后重试')
+  const text = (await file.text())
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .trim()
+  if (!text || text.includes('\0') || text.includes('\uFFFD'))
+    throw new Error('文件为空或不是有效的 UTF-8 文本，请转换编码后重试')
   return {
-    id: `local-${crypto.randomUUID()}`, title: file.name.replace(/\.txt$/i, ''), author: '本地导入',
-    subtitle: '属于你的私人藏书。', category: '本地书籍', palette: 'blue', motif: 'lake',
-    text, source: 'local', page: 0, started: false, want: false, finished: false,
-    addedAt: Date.now(), lastRead: 0,
+    id: `local-${crypto.randomUUID()}`,
+    title: file.name.replace(/\.txt$/i, ''),
+    author: '本地导入',
+    subtitle: '属于你的私人藏书。',
+    category: '本地书籍',
+    palette: 'blue',
+    motif: 'lake',
+    text,
+    source: 'local',
+    format: 'txt',
+    page: 0,
+    started: false,
+    want: false,
+    finished: false,
+    addedAt: Date.now(),
+    lastRead: 0,
   }
+}
+
+export async function importLocalBook(file: File, signal?: AbortSignal): Promise<Book> {
+  signal?.throwIfAborted()
+  if (/\.txt$/i.test(file.name)) return importTextBook(file)
+  if (/\.mobi$/i.test(file.name)) {
+    const { importMobiBook } = await import('./mobi')
+    return importMobiBook(file, signal)
+  }
+  throw new Error('请选择 .txt 或 .mobi 格式的图书。')
 }

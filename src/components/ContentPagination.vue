@@ -48,7 +48,10 @@ button {
   color: inherit;
   cursor: pointer;
 }
-button:hover:not(:disabled) { background: var(--app-hover); color: var(--app-accent); }
+button:hover:not(:disabled) {
+  background: var(--app-hover);
+  color: var(--app-accent);
+}
 button:disabled {
   opacity: 0.4;
   cursor: default;

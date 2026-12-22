@@ -1,23 +1,23 @@
-import { defineStore } from "pinia";
-import type { UserData } from "@/tsInterface/index";
+import { defineStore } from 'pinia'
+import type { UserData } from '@/tsInterface/index'
 
-export const useUserInfoStore = defineStore("userInfo", {
+export const useUserInfoStore = defineStore('userInfo', {
   state: () => ({
     data: {
-      token: "",
+      token: '',
       user: {
         isLogin: false,
-        avatar: "",
-        email: "",
-        role: "",
-        status: "",
-        userName: "",
-        createdAt: "",
-        updatedAt: "",
-        sex: "",
+        avatar: '',
+        email: '',
+        role: '',
+        status: '',
+        userName: '',
+        createdAt: '',
+        updatedAt: '',
+        sex: '',
         birthday: null,
-        desc: "",
-        _id: "",
+        desc: '',
+        _id: '',
       },
     } as UserData,
   }),
@@ -26,21 +26,20 @@ export const useUserInfoStore = defineStore("userInfo", {
   },
   actions: {
     setUserInfo(val: UserData) {
-      this.data = val;
-    },
-    setUserAvatar(val: string) {
-      this.data.user.avatar = val;
+      this.data = val
     },
     setAuthStatus(status: boolean) {
-      this.data.user.isLogin = status;
-    },
-    setAdminStatus(status: string) {
-      this.data.user.role = status;
+      this.data.user.isLogin = status
     },
     removeUserInfo() {
-      this.$reset();
-      localStorage.removeItem("userInfo");
+      this.$reset()
+      // Storage may be unavailable in private mode; the in-memory session must still end.
+      try {
+        localStorage.removeItem('userInfo')
+      } catch {
+        // Pinia has already reset the active session.
+      }
     },
   },
   persist: true,
-});
+})

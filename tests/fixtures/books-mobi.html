@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Books · MOBI 浏览器检查</title>
+    <style>
+      body {
+        max-width: 850px;
+        margin: 40px auto;
+        padding: 20px;
+        font:
+          15px/1.8 system-ui,
+          sans-serif;
+        background: #faf6ee;
+        color: #3d352d;
+      }
+      button {
+        padding: 12px 18px;
+        border: 1px solid #be9e74;
+        border-radius: 8px;
+        background: white;
+        cursor: pointer;
+      }
+      li {
+        margin: 12px 0;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>MOBI 浏览器检查</h1>
+    <p>使用原创测试图书，运行真实 Worker 导入与正文转换，不写入书库。</p>
+    <button id="run" type="button">运行检查</button>
+    <ol id="results" aria-live="polite"></ol>
+    <script type="module">
+      import { createMobiFixture, sampleMobiImage } from './create-mobi.mjs'
+      import { importMobiBook, mobiHtmlToText, mobiContentToBook } from '/src/views/Books/mobi.ts'
+      import { paginateBook } from '/src/views/Books/library.ts'
+      import { loadBookImages, removeBookImages } from '/src/views/Books/bookImages.ts'
+      const assert = (condition, message) => {
+        if (!condition) throw new Error(message)
+      }
+      const run = document.querySelector('#run')
+      const list = document.querySelector('#results')
+      const checks = [
+        [
+          'MOBI 插图与封面保存到 IndexedDB，重新读取后仍可真实解码',
+          async () => {
+            const book = await importMobiBook(
+              new File(
+                [
+                  createMobiFixture({
+                    images: [sampleMobiImage],
+                    coverOffset: 0,
+                    rawText:
+                      '<html><body><h1>图文阅读</h1><p>前文</p><img recindex="1" alt="树林"><mbp:pagebreak/><h2>下一章</h2><img recindex="1"><p>后文</p></body></html>',
+                  }),
+                ],
+                'images.mobi',
+              ),
+            )
+            try {
+              assert(
+                book.images.length === 2 && (book.text.match(/\uFFFC/g) ?? []).length === 2,
+                '图片位置未保留',
+              )
+              assert(
+                paginateBook(book)
+                  .pages.join('')
+                  .match(/\uFFFC/g).length === 2,
+                '分页丢失图片',
+              )
+              const restored = await loadBookImages(book.id)
+              const blob = restored[book.coverImage]
+              assert(blob instanceof Blob && blob.type === 'image/png', '图片未持久化')
+              assert(blob.size === sampleMobiImage.length, '图片数据不完整')
+              const url = URL.createObjectURL(blob)
+              try {
+                const image = new Image()
+                image.src = url
+                await image.decode()
+                assert(
+                  image.naturalWidth === 160 && image.naturalHeight === 100,
+                  '浏览器无法解码图片',
+                )
+              } finally {
+                URL.revokeObjectURL(url)
+              }
+            } finally {
+              await removeBookImages(book.id)
+            }
+          },
+        ],
+        [
+          '只有图片的章节可阅读，不会误判为空书',
+          async () => {
+            const book = await importMobiBook(
+              new File(
+                [
+                  createMobiFixture({
+                    images: [sampleMobiImage],
+                    rawText: '<html><body><img recindex="1" alt="插图"></body></html>',
+                  }),
+                ],
+                'picture.mobi',
+              ),
+            )
+            try {
+              assert(book.text === '\uFFFC' && book.images.length === 1, '纯图片正文未保留')
+            } finally {
+              await removeBookImages(book.id)
+            }
+          },
+        ],
+        [
+          '后台线程解析压缩 MOBI，中文元数据、正文、章节完整',
+          async () => {
+            const book = await importMobiBook(
+              new File([createMobiFixture({ compression: 2 })], 'sample.mobi'),
+            )
+            assert(
+              book.title === 'MOBI 阅读测试' && book.author === 'Books 测试作者',
+              '元数据不正确',
+            )
+            assert(
+              book.format === 'mobi' && book.text.includes('你好，世界！ & Hello, world.'),
+              '正文或实体未保留',
+            )
+            assert(book.text.endsWith('故事结束，谢谢阅读。'), '末尾文字丢失')
+            assert(book.chapters.length === 2, '章节数量错误')
+            const pagination = paginateBook(book)
+            assert(
+              pagination.pages[pagination.chapters[1].page].startsWith('第二章 阅读'),
+              '章节跳转错误',
+            )
+          },
+        ],
+        [
+          '旧版无 EXTH 元数据的 MOBI 可导入',
+          async () => {
+            const book = await importMobiBook(
+              new File([createMobiFixture({ metadata: false })], 'old.mobi'),
+            )
+            assert(
+              book.title === 'MOBI 阅读测试' && book.author === '本地导入',
+              '默认作者或书名错误',
+            )
+            assert(book.chapters.length === 2 && book.text.includes('第二章 阅读'), '旧版正文丢失')
+          },
+        ],
+        [
+          'HTML 转文本保留段落与实体，不显示脚本、样式或隐藏内容',
+          () => {
+            const converted = mobiHtmlToText(
+              '<h1>章节</h1><p>一<b>二</b>三&nbsp;&amp; &lt;四&gt;</p><p>下一段<br>换行</p><style>隐藏样式</style><script>隐藏脚本<\/script><span hidden>隐藏文字</span><iframe src="about:blank">隐藏框架</iframe>',
+            )
+            assert(converted.heading === '章节', '章节标题未提取')
+            assert(
+              converted.text === '章节\n\n一二三 & <四>\n\n下一段\n换行',
+              '正文转换错误：' + converted.text,
+            )
+          },
+        ],
+        [
+          '无可读文字和过大正文不会进入书库',
+          () => {
+            for (const sections of [
+              [{ html: '<script>nothing<\/script>', title: '' }],
+              [{ html: '<p>' + '甲'.repeat(1024 * 1024 + 1) + '</p>', title: '' }],
+            ]) {
+              let rejected = false
+              try {
+                mobiContentToBook({ title: '', author: '', sections }, 'empty.mobi')
+              } catch {
+                rejected = true
+              }
+              assert(rejected, '应当拒绝空正文或超大正文')
+            }
+          },
+        ],
+        [
+          '取消导入后不返回图书',
+          async () => {
+            const controller = new AbortController()
+            const pending = importMobiBook(
+              new File([createMobiFixture()], 'cancel.mobi'),
+              controller.signal,
+            )
+            controller.abort()
+            try {
+              await pending
+              throw new Error('导入未取消')
+            } catch (error) {
+              assert(error.name === 'AbortError', '取消错误类型不正确')
+            }
+          },
+        ],
+      ]
+      run.addEventListener('click', async () => {
+        run.disabled = true
+        list.replaceChildren()
+        let passed = 0
+        for (const [name, check] of checks) {
+          const item = document.createElement('li')
+          try {
+            await check()
+            item.textContent = '通过 · ' + name
+            passed++
+          } catch (error) {
+            item.textContent = '失败 · ' + name + '\n' + error.message
+          }
+          list.append(item)
+        }
+        run.textContent = `完成 ${passed} / ${checks.length} 项`
+        run.disabled = false
+      })
+    </script>
+  </body>
+</html>

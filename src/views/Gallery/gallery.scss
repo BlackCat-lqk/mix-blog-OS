@@ -645,19 +645,65 @@ input:focus-visible {
   }
 }
 
-
-.gallery-search, .media-search { min-height: 42px; border-radius: 10px; padding: 10px; }
-.gallery-search input, .media-search input { font-size: 14px; }
-.library-button, .album-button { min-height: 42px; }
-.photos-view-controls button, .photos-refresh { display: grid; place-items: center; min-width: 32px; min-height: 32px; border-radius: 6px; }
-.photos-filter button { min-height: 36px; padding-inline: 12px; }
-.gallery-content__header { flex-wrap: wrap; align-items: flex-start; }
-.media-item { border-radius: 12px; }
-.gallery-content__empty { min-height: 240px; padding: 28px; border: 1px dashed var(--photos-line); border-radius: 14px; background: var(--photos-sidebar); }
-.gallery-content__empty p { max-width: 360px; font-size: 13px; line-height: 1.8; }
-.gallery-content__empty button { min-height: 40px; padding-inline: 16px; }
+.gallery-search,
+.media-search {
+  min-height: 42px;
+  border-radius: 10px;
+  padding: 10px;
+}
+.gallery-search input,
+.media-search input {
+  font-size: 14px;
+}
+.library-button,
+.album-button {
+  min-height: 42px;
+}
+.photos-view-controls button,
+.photos-refresh {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 6px;
+}
+.photos-filter button {
+  min-height: 36px;
+  padding-inline: 12px;
+}
+.gallery-content__header {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.media-item {
+  border-radius: 12px;
+}
+.gallery-content__empty {
+  min-height: 240px;
+  padding: 28px;
+  border: 1px dashed var(--photos-line);
+  border-radius: 14px;
+  background: var(--photos-sidebar);
+}
+.gallery-content__empty p {
+  max-width: 360px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.gallery-content__empty button {
+  min-height: 40px;
+  padding-inline: 16px;
+}
 @container photos (max-width: 380px) {
-  .gallery-sidebar { grid-template-columns: minmax(0, 1fr); }
-  .gallery-search, .album-list, .library-button { grid-column: 1; }
-  .photos-brand { display: none; }
+  .gallery-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gallery-search,
+  .album-list,
+  .library-button {
+    grid-column: 1;
+  }
+  .photos-brand {
+    display: none;
+  }
 }

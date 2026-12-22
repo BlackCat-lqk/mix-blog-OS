@@ -4,6 +4,18 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
+import { loadProject } from './helpers/modules.mjs'
+
+const wallpaperImports = Object.fromEntries(
+  [1, 2, 3, 5, 6, 7].flatMap((id) => [
+    [
+      `@/assets/setting/images/wallpaper/default-wallpaper${id}.webp`,
+      `/assets/default-wallpaper${id}-current.webp`,
+    ],
+    [`@/assets/setting/images/wallpaper/thumbnails/default-wallpaper${id}.jpg`, ''],
+  ]),
+)
+const wallpaperConfig = loadProject('src/config/wallpapers.ts', wallpaperImports)
 
 const require = createRequire(import.meta.url)
 const { createPinia, setActivePinia } = require('pinia')
@@ -14,7 +26,12 @@ const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
 }).outputText
 
 // 仅替换 Node 中不存在的 IndexedDB，保留真实 Pinia、Blob 和对象 URL。
-function fixture(t, storage = {}, fetchBing = () => assert.fail('未预期的必应请求')) {
+function fixture(
+  t,
+  storage = {},
+  fetchBing = () => assert.fail('未预期的必应请求'),
+  unavailable = false,
+) {
   const created = []
   const revoked = []
   const database = {
@@ -41,7 +58,7 @@ function fixture(t, storage = {}, fetchBing = () => assert.fail('未预期的必
   const indexedDB = {
     open() {
       const request = { result: database }
-      queueMicrotask(() => request.onsuccess())
+      queueMicrotask(() => (unavailable ? request.onerror() : request.onsuccess()))
       return request
     },
   }
@@ -59,7 +76,14 @@ function fixture(t, storage = {}, fetchBing = () => assert.fail('未预期的必
   const module = { exports: {} }
   vm.runInThisContext(`(function(require,module,exports,indexedDB,URL,fetch){\n${source}\n})`, {
     filename: filename.pathname,
-  })(require, module, module.exports, indexedDB, urls, fetchBing)
+  })(
+    (name) => (name === '@/config/wallpapers' ? wallpaperConfig : require(name)),
+    module,
+    module.exports,
+    indexedDB,
+    urls,
+    fetchBing,
+  )
   setActivePinia(createPinia())
   const store = module.exports.useWallpaperStore()
   t.after(() => {
@@ -73,6 +97,45 @@ async function flush() {
   await new Promise((resolve) => setImmediate(resolve))
   await nextTick()
 }
+
+test('旧系统壁纸 URL 迁移到当前 WebP，保留自定义图片与远程地址', async (t) => {
+  for (const url of [
+    '/assets/default-wallpaper1-OLD.jpg',
+    '/src/assets/setting/images/wallpaper/default-wallpaper1.jpg',
+    '/app/assets/default-wallpaper1-previous.webp',
+  ]) {
+    assert.equal(
+      wallpaperConfig.resolveSystemWallpaper(url),
+      '/assets/default-wallpaper1-current.webp',
+    )
+  }
+  for (const url of [
+    'https://example.com/assets/default-wallpaper1.jpg',
+    '//example.com/assets/default-wallpaper1.jpg',
+    'data:image/png;base64,YQ==',
+    'blob:custom',
+    '/custom.jpg',
+  ]) {
+    assert.equal(wallpaperConfig.resolveSystemWallpaper(url), url)
+  }
+  const { store } = fixture(t, {
+    data: {
+      current: '/assets/default-wallpaper7-OLD.jpg',
+      history: ['/assets/default-wallpaper2-OLD.png', '/custom.jpg'],
+    },
+  })
+  await flush()
+  assert.equal(store.current, '/assets/default-wallpaper7-current.webp')
+  assert.deepEqual(store.history, ['/assets/default-wallpaper2-current.webp', '/custom.jpg'])
+})
+
+test('IndexedDB 不可用时完成初始化，桌面仍可使用默认壁纸', async (t) => {
+  const { store } = fixture(t, {}, undefined, true)
+  await flush()
+  assert.equal(store.initialized, true)
+  store.setDefaultWallpaper('/fallback.webp')
+  assert.equal(store.wallpaperUrl, '/fallback.webp')
+})
 
 test('大图使用短对象 URL 显示，保留完整图片、预览和历史数据', async (t) => {
   const { store, storage } = fixture(t)
@@ -151,12 +214,14 @@ test('启用必应后拼接图片地址并持久化，关闭后恢复原壁纸',
 })
 
 test('刷新后保留必应开关并更新今日图片，兼容旧壁纸记录', async (t) => {
-  const storage = { data: {
-    current: 'https://www.bing.com/th?id=yesterday',
-    history: ['/custom.jpg'],
-    bingEnabled: true,
-    previousWallpaper: '/custom.jpg',
-  } }
+  const storage = {
+    data: {
+      current: 'https://www.bing.com/th?id=yesterday',
+      history: ['/custom.jpg'],
+      bingEnabled: true,
+      previousWallpaper: '/custom.jpg',
+    },
+  }
   const { store } = fixture(t, storage, async () =>
     Response.json({ images: [{ url: '/th?id=today' }] }),
   )
@@ -176,7 +241,9 @@ test('手动切换或关闭开关后，迟到的必应响应不会覆盖壁纸',
   let signal
   const { store } = fixture(t, {}, (_url, options) => {
     signal = options.signal
-    return new Promise((resolve) => { resolveRequest = resolve })
+    return new Promise((resolve) => {
+      resolveRequest = resolve
+    })
   })
   await flush()
   store.selectWallpaper('/original.jpg')
@@ -200,15 +267,16 @@ test('手动切换或关闭开关后，迟到的必应响应不会覆盖壁纸',
 
 test('网络异常、非成功响应及缺失图片路径时保留原背景并支持重试', async (t) => {
   for (const request of [
-    async () => { throw new Error('offline') },
+    async () => {
+      throw new Error('offline')
+    },
     async () => new Response('', { status: 502 }),
     async () => Response.json({ images: [] }),
     async () => Response.json({ images: [{ url: '//other.example/image.jpg' }] }),
   ]) {
     let fail = true
-    const { store } = fixture(t, {}, () => fail
-      ? request()
-      : Promise.resolve(Response.json({ images: [{ url: '/th?id=retry' }] })),
+    const { store } = fixture(t, {}, () =>
+      fail ? request() : Promise.resolve(Response.json({ images: [{ url: '/th?id=retry' }] })),
     )
     await flush()
     store.selectWallpaper('/original.jpg')

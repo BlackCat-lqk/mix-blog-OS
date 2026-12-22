@@ -1,11 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  validateEmail,
-  validateUserName,
-  validatePassword,
-  validateVerificationCode,
-} from '../src/utils/validation.ts'
+import { loadProject } from './helpers/modules.mjs'
+const { validateEmail, validateUserName, validatePassword, validateVerificationCode } =
+  loadProject('src/utils/validation.ts')
 
 test('所有字段均为必填，邮箱校验格式并允许提交前去除首尾空白', () => {
   for (const validate of [
@@ -43,7 +40,8 @@ test('密码保留至少4位限制，允许半角特殊字符，拒绝中文和�
 })
 
 test('邮箱验证码校验保留前导零，拒绝空值及非六位数字', () => {
-  for (const value of ['000001', '123456', '000000']) assert.equal(validateVerificationCode(value), '')
+  for (const value of ['000001', '123456', '000000'])
+    assert.equal(validateVerificationCode(value), '')
   for (const value of ['', '12345', '1234567', '１２３４５６', '12345a', ' 123456', '123456\n']) {
     assert.notEqual(validateVerificationCode(value), '', value)
   }

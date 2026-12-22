@@ -10,11 +10,12 @@ const props = withDefaults(
     container?: HTMLElement
     contextKey: string
     active?: boolean
+    preferenceKey?: string
   }>(),
   { active: true },
 )
 const { text, target, result, loading, error, selectText, changeTarget, translate, clear } =
-  useTranslation()
+  useTranslation(props.preferenceKey)
 const panel = ref<HTMLElement>()
 const position = ref({ left: 12, top: 12 })
 const overLimit = computed(() => new TextEncoder().encode(text.value).length > maxTranslationBytes)

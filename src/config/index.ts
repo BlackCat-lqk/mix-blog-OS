@@ -1,17 +1,18 @@
 /**
  * 桌面应用配置（名称、图标和窗口入口）
  */
-import type { AppItem } from "@/tsInterface/index"
+import type { AppItem } from '@/tsInterface/index'
 import { defineAsyncComponent, markRaw } from 'vue'
-import settingIcon from '@/assets/icons/app/setting.png'
-import musicIcon from '@/assets/icons/app/music.png'
-import aboutIcon from '@/assets/icons/app/about.png'
-import navigationIcon from '@/assets/icons/app/website.png'
-import galleryIcon from '@/assets/icons/app/photo.png'
-import weatherIcon from '@/assets/icons/app/weather.png'
-import booksIcon from '@/assets/icons/app/books.png'
-import tvIcon from '@/assets/icons/app/TV.png'
-import controlPanelIcon from '@/assets/icons/app/adminUser.png'
+import settingIcon from '@/assets/icons/app/setting.webp'
+import musicIcon from '@/assets/icons/app/music.webp'
+import aboutIcon from '@/assets/icons/app/about.webp'
+import navigationIcon from '@/assets/icons/app/website.webp'
+import galleryIcon from '@/assets/icons/app/photo.webp'
+import weatherIcon from '@/assets/icons/app/weather.webp'
+import booksIcon from '@/assets/icons/app/books.webp'
+import tvIcon from '@/assets/icons/app/TV.webp'
+import controlPanelIcon from '@/assets/icons/app/adminUser.webp'
+import languageIcon from '@/assets/icons/app/language.svg'
 
 const appConfig: AppItem[] = [
   {
@@ -69,6 +70,12 @@ const appConfig: AppItem[] = [
     enName: 'TV',
     icon: tvIcon,
     component: markRaw(defineAsyncComponent(() => import('@/views/TV/IndexView.vue'))),
+  },
+  {
+    zhName: 'Language',
+    enName: 'Language',
+    icon: languageIcon,
+    component: markRaw(defineAsyncComponent(() => import('@/views/Language/IndexView.vue'))),
   },
 ]
 

@@ -2,17 +2,6 @@ var attractingTraffic = [
   'https://www.bilibili.com/video/BV1Pj421d7iU',
   'https://www.bilibili.com/video/BV12pb9eZE3i',
 ]
-// 切换主题模式
-function toggleNightMode() {
-  const currentTheme = localStorage.getItem('app-theme')
-  const theme = currentTheme == 'light' ? 'light' : 'dark'
-  localStorage.setItem('app-theme', theme)
-  document.documentElement.setAttribute('data-theme', theme)
-  // 触发自定义事件，让 Vue 能够监听到
-  const event = new CustomEvent('themeChanged')
-  window.dispatchEvent(event)
-}
-
 const initConfig = {
   mode: 'fixed',
   hidden: true,
@@ -35,7 +24,7 @@ const initConfig = {
     homeLink: 'https://mixblog.cn', // 首页链接
     homePort: '', // 首页domain端口号
   },
-  night: toggleNightMode(),
+  // Appearance is owned by the Vue theme store; do not overwrite it during SDK loading.
   model: ['/live2d/Diana/Diana.model3.json', '/live2d/Ava/Ava.model3.json'],
   tips: true,
   onModelLoad: onModelLoad,
@@ -222,4 +211,8 @@ function onModelLoad(model) {
 }
 // 加载圣·嘉然实例
 var pio_instance
-window.onload = loadModel
+if (document.readyState === 'complete') {
+  loadModel()
+} else {
+  window.addEventListener('load', loadModel, { once: true })
+}

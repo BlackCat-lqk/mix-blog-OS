@@ -3,8 +3,13 @@ import type { Book } from '@/tsInterface/index'
 // Public-domain original texts; the library labels these as excerpts, not full editions.
 const samples = [
   {
-    id: 'moonlight', title: '荷塘月色', author: '朱自清', subtitle: '一片叶子，一缕清香，一夜月光。',
-    category: '散文', palette: 'sage', motif: 'leaf',
+    id: 'moonlight',
+    title: '荷塘月色',
+    author: '朱自清',
+    subtitle: '一片叶子，一缕清香，一夜月光。',
+    category: '散文',
+    palette: 'sage',
+    motif: 'leaf',
     text: `这几天心里颇不宁静。今晚在院子里坐着乘凉，忽然想起日日走过的荷塘，在这满月的光里，总该另有一番样子吧。月亮渐渐地升高了，墙外马路上孩子们的欢笑，已经听不见了；妻在屋里拍着闰儿，迷迷糊糊地哼着眠歌。我悄悄地披了大衫，带上门出去。
 
 沿着荷塘，是一条曲折的小煤屑路。这是一条幽僻的路；白天也少人走，夜晚更加寂寞。荷塘四面，长着许多树，蓊蓊郁郁的。路的一旁，是些杨柳，和一些不知道名字的树。没有月光的晚上，这路上阴森森的，有些怕人。今晚却很好，虽然月光也还是淡淡的。
@@ -16,8 +21,13 @@ const samples = [
 月光如流水一般，静静地泻在这一片叶子和花上。薄薄的青雾浮起在荷塘里。叶子和花仿佛在牛乳中洗过一样；又像笼着轻纱的梦。虽然是满月，天上却有一层淡淡的云，所以不能朗照；但我以为这恰是到了好处——酣眠固不可少，小睡也别有风味的。`,
   },
   {
-    id: 'walden', title: '瓦尔登湖', author: '亨利·戴维·梭罗', subtitle: '把日子过得简单，让心灵走得更远。',
-    category: '自然文学', palette: 'blue', motif: 'lake',
+    id: 'walden',
+    title: '瓦尔登湖',
+    author: '亨利·戴维·梭罗',
+    subtitle: '把日子过得简单，让心灵走得更远。',
+    category: '自然文学',
+    palette: 'blue',
+    motif: 'lake',
     text: `WALDEN · Where I Lived, and What I Lived For
 
 I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.
@@ -31,8 +41,13 @@ Why should we live with such hurry and waste of life? We are determined to be st
 Let us spend one day as deliberately as Nature, and not be thrown off the track by every nutshell and mosquito's wing that falls on the rails. Let us rise early and fast, or break fast, gently and without perturbation; let company come and let company go, let the bells ring and the children cry,—determined to make a day of it.`,
   },
   {
-    id: 'hometown', title: '故乡', author: '鲁迅', subtitle: '走过许多路，仍会想起出发的地方。',
-    category: '小说', palette: 'ochre', motif: 'hills',
+    id: 'hometown',
+    title: '故乡',
+    author: '鲁迅',
+    subtitle: '走过许多路，仍会想起出发的地方。',
+    category: '小说',
+    palette: 'ochre',
+    motif: 'hills',
     text: `我冒了严寒，回到相隔二千余里，别了二十余年的故乡去。
 
 时候既然是深冬；渐近故乡时，天气又阴晦了，冷风吹进船舱中，呜呜的响，从篷隙向外一望，苍黄的天底下，远近横着几个萧索的荒村，没有一些活气。我的心禁不住悲凉起来了。
@@ -48,8 +63,13 @@ Let us spend one day as deliberately as Nature, and not be thrown off the track 
 我的母亲很高兴，但也藏着许多凄凉的神情，教我坐下，歇息，喝茶，且不谈搬家的事。宏儿没有见过我，远远的对面站着只是看。`,
   },
   {
-    id: 'six-records', title: '浮生六记', author: '沈复', subtitle: '人间烟火里，藏着生活的小小欢喜。',
-    category: '随笔', palette: 'rose', motif: 'moon',
+    id: 'six-records',
+    title: '浮生六记',
+    author: '沈复',
+    subtitle: '人间烟火里，藏着生活的小小欢喜。',
+    category: '随笔',
+    palette: 'rose',
+    motif: 'moon',
     text: `卷二 · 闲情记趣（节选）
 
 余忆童稚时，能张目对日，明察秋毫，见藐小微物，必细察其纹理，故时有物外之趣。
@@ -61,8 +81,13 @@ Let us spend one day as deliberately as Nature, and not be thrown off the track 
 一日，见二虫斗草间，观之，兴正浓，忽有庞然大物拔山倒树而来，盖一癞虾蟆也，舌一吐而二虫尽为所吞。余年幼，方出神，不觉呀然一惊。神定，捉虾蟆，鞭数十，驱之别院。`,
   },
   {
-    id: 'peach-blossom', title: '桃花源记', author: '陶渊明', subtitle: '在文字深处，遇见心中的桃花源。',
-    category: '古典文学', palette: 'terracotta', motif: 'hills',
+    id: 'peach-blossom',
+    title: '桃花源记',
+    author: '陶渊明',
+    subtitle: '在文字深处，遇见心中的桃花源。',
+    category: '古典文学',
+    palette: 'terracotta',
+    motif: 'hills',
     text: `晋太元中，武陵人捕鱼为业。缘溪行，忘路之远近。忽逢桃花林，夹岸数百步，中无杂树，芳草鲜美，落英缤纷。渔人甚异之，复前行，欲穷其林。
 
 林尽水源，便得一山，山有小口，仿佛若有光。便舍船，从口入。初极狭，才通人。复行数十步，豁然开朗。土地平旷，屋舍俨然，有良田、美池、桑竹之属。阡陌交通，鸡犬相闻。其中往来种作，男女衣着，悉如外人。黄发垂髫，并怡然自乐。
@@ -74,8 +99,13 @@ Let us spend one day as deliberately as Nature, and not be thrown off the track 
 南阳刘子骥，高尚士也，闻之，欣然规往。未果，寻病终。后遂无问津者。`,
   },
   {
-    id: 'alice', title: '爱丽丝漫游奇境', author: '刘易斯·卡罗尔', subtitle: '翻开一页，走进想象的另一边。',
-    category: '奇幻文学', palette: 'plum', motif: 'moon',
+    id: 'alice',
+    title: '爱丽丝漫游奇境',
+    author: '刘易斯·卡罗尔',
+    subtitle: '翻开一页，走进想象的另一边。',
+    category: '奇幻文学',
+    palette: 'plum',
+    motif: 'moon',
     text: `ALICE’S ADVENTURES IN WONDERLAND
 
 CHAPTER I. Down the Rabbit-Hole
@@ -93,6 +123,12 @@ In another moment down went Alice after it, never once considering how in the wo
 ]
 
 export const sampleBooks: Book[] = samples.map((book, index) => ({
-  ...book, source: 'sample', page: 0, started: false, want: false, finished: false,
-  addedAt: samples.length - index, lastRead: 0,
+  ...book,
+  source: 'sample',
+  page: 0,
+  started: false,
+  want: false,
+  finished: false,
+  addedAt: samples.length - index,
+  lastRead: 0,
 }))

@@ -56,7 +56,9 @@ export async function getNavigationTree(signal?: AbortSignal): Promise<Navigatio
     !Array.isArray(list) ||
     !list.every(
       (item) =>
-        Array.isArray(item.children) && item.children.every((child) => Array.isArray(child.sites)),
+        item &&
+        Array.isArray(item.children) &&
+        item.children.every((child) => child && Array.isArray(child.sites)),
     )
   ) {
     throw new Error('导航分类数据格式不正确')
@@ -72,8 +74,10 @@ export async function saveContent(
 ) {
   requireAdministrator()
   const path = `/admin/${resource}${id ? `/${encodeURIComponent(id)}` : ''}`
-  if (id) await request.put(path, body, { signal })
-  else await request.post(path, body, { signal })
+  // Large media uploads need a longer deadline than ordinary JSON queries.
+  const options = { signal, ...(body instanceof FormData ? { timeout: 600_000 } : {}) }
+  if (id) await request.put(path, body, options)
+  else await request.post(path, body, options)
 }
 
 export async function deleteContent(resource: ContentResource, id: string, signal?: AbortSignal) {

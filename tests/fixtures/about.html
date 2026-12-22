@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>关于页面 · 隔离联调夹具</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--app-surface-soft);
+      }
+      .fixture-stage {
+        height: calc(100dvh - 48px);
+        min-width: 0;
+      }
+      .fixture-stage.both {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 20px;
+      }
+      .fixture-stage > .os-window {
+        position: relative !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        transform: none !important;
+      }
+      @media (max-width: 600px) {
+        body {
+          padding: 8px;
+        }
+        .fixture-stage {
+          height: calc(100dvh - 16px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      // Only the isolated test server created by verify-about-ui.mjs accepts this token.
+      import { createApp, h } from 'vue'
+      import { createPinia } from 'pinia'
+      import About from '/src/views/About/IndexView.vue'
+      import ControlPanel from '/src/views/ControlPanel/IndexView.vue'
+      import AppSkeleton from '/src/components/AppSkeleton.vue'
+      import { useUserInfoStore } from '/src/stores/userInfo.ts'
+      import { publicStore } from '/src/stores/public.ts'
+      import { initializeTheme } from '/src/composables/useTheme.ts'
+      import aboutIcon from '/src/assets/icons/app/about.webp'
+      import adminIcon from '/src/assets/icons/app/adminUser.webp'
+      import '/src/assets/style/index.scss'
+
+      const params = new URLSearchParams(location.search)
+      const mode = params.get('mode') || 'public'
+      const pinia = createPinia()
+      const app = createApp({
+        render() {
+          return h('main', { class: ['fixture-stage', { both: mode === 'both' }] }, [
+            mode !== 'editor' && h(About, { icon: aboutIcon }),
+            mode !== 'public' && h(ControlPanel, { icon: adminIcon }),
+          ])
+        },
+      })
+      app.use(pinia)
+      app.component('AppSkeleton', AppSkeleton)
+      app.directive('reveal', {})
+      app.directive('dialog-motion', {})
+      if (mode !== 'public') {
+        const user = useUserInfoStore(pinia)
+        user.data.token = 'a'.repeat(64)
+        Object.assign(user.data.user, {
+          isLogin: true,
+          role: 'admin',
+          _id: 'fixture-admin',
+          userName: '测试管理员',
+        })
+      }
+      publicStore(pinia).switchTheme(params.get('theme') === 'dark' ? 'dark' : 'light')
+      app.onUnmount(initializeTheme())
+      app.mount('#app')
+    </script>
+  </body>
+</html>

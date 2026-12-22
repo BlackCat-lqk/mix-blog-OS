@@ -1,49 +1,109 @@
 // Shared interaction defaults; application palettes remain local to each app.
-html, body, #app { min-width: 280px; min-height: 100%; }
+html,
+body,
+#app {
+  min-width: 280px;
+  min-height: 100%;
+}
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Microsoft YaHei', sans-serif;
+  font-family:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
   color: var(--app-text);
   background: var(--app-surface-soft);
 }
-button, a, input, select, textarea, summary { -webkit-tap-highlight-color: transparent; }
-button, a, summary { touch-action: manipulation; }
-button, select, summary { cursor: pointer; }
-button, a, input, select, textarea {
-  transition: background-color var(--app-motion-fast) var(--app-ease),
+button,
+a,
+input,
+select,
+textarea,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+summary {
+  touch-action: manipulation;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button,
+a,
+input,
+select,
+textarea {
+  transition:
+    background-color var(--app-motion-fast) var(--app-ease),
     border-color var(--app-motion-fast) var(--app-ease),
     box-shadow var(--app-motion-fast) var(--app-ease);
 }
-button:disabled { cursor: not-allowed; }
+button:disabled {
+  cursor: not-allowed;
+}
 :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--app-accent);
   outline-offset: 3px;
   scroll-margin: 12px;
 }
-input, textarea { caret-color: var(--app-accent); }
-input::placeholder, textarea::placeholder { opacity: 1; }
+input,
+textarea {
+  caret-color: var(--app-accent);
+}
+input::placeholder,
+textarea::placeholder {
+  opacity: 1;
+}
 input:-webkit-autofill {
   -webkit-text-fill-color: var(--app-text);
   box-shadow: 0 0 0 1000px var(--app-input-bg) inset;
 }
-:where(h1, h2, h3) { letter-spacing: -.025em; }
-:where(table, time, input[type='range']) { font-variant-numeric: tabular-nums; }
-* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--app-text-secondary) 35%, transparent) transparent; }
-::selection { background: var(--app-selected); color: var(--app-text); }
-// Keep the desktop companion from covering application controls and reading content.
-body:has(.os-window:not([inert])), body:has(.login-page), body:has(.error-page) {
-  .pio-container { visibility: hidden; pointer-events: none; }
+:where(h1, h2, h3) {
+  letter-spacing: -0.025em;
 }
-@media (max-width: 640px) { .pio-container { display: none; } }
+:where(table, time, input[type='range']) {
+  font-variant-numeric: tabular-nums;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--app-text-secondary) 35%, transparent) transparent;
+}
+::selection {
+  background: var(--app-selected);
+  color: var(--app-text);
+}
+// Keep the desktop companion from covering application controls and reading content.
+body:has(.os-window:not([inert])),
+body:has(.login-page),
+body:has(.error-page) {
+  .pio-container {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@media (max-width: 640px) {
+  .pio-container {
+    display: none;
+  }
+}
 @media (pointer: coarse) {
-  :where(button, select, summary) { min-width: 44px; min-height: 44px; }
-  :where(input:not([type='radio']):not([type='checkbox']):not([type='range']), textarea) { font-size: 16px; }
+  :where(button, select, summary) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  :where(input:not([type='radio']):not([type='checkbox']):not([type='range']), textarea) {
+    font-size: 16px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }

@@ -1,454 +1,251 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { AppWindowProps } from '@/tsInterface/index'
 import OsWindow from '@/components/OsWindow/index.vue'
-import { profile, site, timeline } from './data'
+import { useAboutPage } from './useAboutPage'
+import { aboutStats } from './content'
 
-withDefaults(defineProps<AppWindowProps>(), {
-  title: '关于',
-  visible: true,
-})
+const props = withDefaults(defineProps<AppWindowProps>(), { title: '关于', visible: true })
 const minimized = defineModel<boolean>('minimized', { default: false })
 const emit = defineEmits<{ activate: []; close: [] }>()
-const now = ref(Date.now())
-const refreshTime = window.setInterval(() => { now.value = Date.now() }, 60_000)
-
-const startTime = new Date(site.startDate).getTime()
-const anniversaryTime = new Date(site.anniversaryDate).getTime()
-const runningDays = computed(() => Math.max(0, Math.floor((now.value - startTime) / 86_400_000)))
-const progress = computed(() =>
-  Math.min(100, Math.max(0, ((now.value - startTime) / (anniversaryTime - startTime)) * 100)),
+const { document: page, loading, error, load } = useAboutPage()
+const content = computed(() => page.value?.content)
+const now = ref(new Date())
+const stats = computed(() =>
+  content.value ? aboutStats(content.value, now.value) : { days: 0, progress: 0 },
 )
-
-
-onUnmounted(() => {
-  window.clearInterval(refreshTime)
+const failed = ref<Record<string, boolean>>({})
+watch(page, () => {
+  failed.value = {}
 })
+let timer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = new Date()
+  }, 60_000)
+})
+onUnmounted(() => clearInterval(timer))
+const displayDate = (value: string) => value.slice(0, 10).replaceAll('-', '.')
 </script>
 
 <template>
   <OsWindow
     class="about-window"
     v-model:minimized="minimized"
-    :title="title"
-    :icon="icon"
-    :minimize-target="minimizeTarget"
-    :visible="visible"
+    :title="props.title"
+    :icon="props.icon"
+    :minimize-target="props.minimizeTarget"
+    :visible="props.visible"
     @activate="emit('activate')"
     @close="emit('close')"
   >
     <div class="about-view">
       <div class="about-scroll">
-        <div class="about-layout">
-          <aside class="profile" aria-label="个人介绍">
-            <section class="profile-card">
-              <div class="profile-card__text">
-                <h1>{{ profile.name }}</h1>
-                <p :title="profile.bio">{{ profile.bio }}</p>
-              </div>
-              <img class="profile-card__cover" :src="profile.cover" alt="海边的青春合影" decoding="async" />
-            </section>
-
-            <ul class="profile-wishes" aria-label="生活心愿">
-              <li v-for="wish in profile.wishes" :key="wish">{{ wish }}</li>
-            </ul>
-
-            <div class="profile-photos" aria-label="生活照片">
-              <img
-                v-for="photo in profile.photos"
-                :key="photo.src"
-                :src="photo.src"
-                :alt="photo.alt"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-          </aside>
-
-          <div class="about-main">
-            <section class="site-overview" aria-label="站点概览">
-              <div v-reveal class="site-intro">
-                <h2>{{ site.headline }} <span>{{ site.highlight }}</span></h2>
-                <p class="site-intro__uptime">
-                  <span>站点已神奇地运行了</span>
-                  <span class="site-intro__days"><strong>{{ runningDays }}</strong> 天</span>
-                </p>
-              </div>
-
-              <section class="anniversary" aria-labelledby="anniversary-title">
-                <h2 id="anniversary-title">时间进度 <strong>{{ progress.toFixed(2) }} %</strong></h2>
-                <h3>10年之约</h3>
-                <p>{{ site.promise }}</p>
-                <div
-                  class="anniversary__progress"
-                  role="progressbar"
-                  aria-label="十年之约时间进度"
-                  :aria-valuenow="Number(progress.toFixed(2))"
-                  :aria-valuemin="0"
-                  :aria-valuemax="100"
+        <div v-if="!content && loading" class="about-loading" role="status">
+          <AppSkeleton /><span class="sr-only">正在加载关于页面</span>
+        </div>
+        <div v-if="error" class="about-error" role="alert">
+          <div>
+            <strong>关于页面暂时无法更新</strong>
+            <p>{{ error }}</p>
+          </div>
+          <button type="button" :disabled="loading" @click="load">重新加载</button>
+        </div>
+        <article v-if="content" class="about-page">
+          <header class="about-topline">
+            <span>{{ content.intro.eyebrow }}</span>
+            <div>
+              <span class="about-site-name">{{ content.site.name }}</span
+              ><button
+                class="about-refresh"
+                type="button"
+                :disabled="loading"
+                :aria-label="loading ? '正在刷新关于页面' : '刷新关于页面'"
+                @click="load"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  aria-hidden="true"
                 >
-                  <span :style="{ width: `${progress}%` }"></span>
-                </div>
-              </section>
-            </section>
+                  <path d="M20 7v5h-5M4 17v-5h5" />
+                  <path d="M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1" />
+                </svg>
+              </button>
+            </div>
+          </header>
 
-            <section class="timeline" aria-labelledby="timeline-title">
-              <h2 id="timeline-title" class="timeline__heading">时间线</h2>
-              <ol class="timeline__list">
-                <li v-for="entry in timeline" :key="entry.id" class="timeline-entry">
-                  <h3>
-                    {{ entry.title }}
-                    <time v-if="entry.date" :datetime="entry.date">（{{ entry.date }}）</time>
-                  </h3>
+          <section class="about-hero" aria-label="个人介绍">
+            <div class="about-hero__copy">
+              <p v-if="content.profile.status" class="about-status">
+                <i aria-hidden="true"></i>{{ content.profile.status }}
+              </p>
+              <h1>
+                {{ content.intro.title
+                }}<em v-if="content.intro.highlight">{{ content.intro.highlight }}</em>
+              </h1>
+              <p v-if="content.profile.bio" class="about-bio">{{ content.profile.bio }}</p>
+              <div class="about-person">
+                <span class="about-monogram" aria-hidden="true">{{
+                  content.profile.name.slice(0, 1)
+                }}</span>
+                <div>
+                  <strong>{{ content.profile.name }}</strong
+                  ><span>{{ content.profile.location || content.site.name }}</span>
+                </div>
+                <span class="about-person__line" aria-hidden="true"></span>
+              </div>
+            </div>
+            <figure class="about-cover">
+              <img
+                v-if="content.profile.coverUrl && !failed.cover"
+                :src="content.profile.coverUrl"
+                :alt="content.profile.coverAlt"
+                width="560"
+                height="420"
+                decoding="async"
+                @error="failed.cover = true"
+              />
+              <div
+                v-else
+                class="about-cover__placeholder"
+                role="img"
+                :aria-label="content.profile.coverAlt || content.profile.name"
+              >
+                {{ content.profile.name.slice(0, 1) }}
+              </div>
+              <figcaption v-if="content.profile.coverAlt">
+                {{ content.profile.coverAlt }}
+              </figcaption>
+            </figure>
+          </section>
+
+          <div class="about-facts" aria-label="站点概览">
+            <div>
+              <strong>{{ stats.days.toLocaleString() }}<small>天</small></strong
+              ><span>从 {{ displayDate(content.site.startDate) }} 开始记录</span>
+            </div>
+            <div>
+              <strong>{{ content.timeline.length }}<small>次记录</small></strong
+              ><span>{{ content.labels.timeline }}</span>
+            </div>
+            <div>
+              <strong>{{ content.photos.length }}<small>张照片</small></strong
+              ><span>{{ content.labels.photos }}</span>
+            </div>
+          </div>
+
+          <section class="about-story" aria-labelledby="about-story-title">
+            <div class="about-section-title">
+              <span aria-hidden="true">01 /</span>
+              <h2 id="about-story-title">{{ content.labels.story }}</h2>
+            </div>
+            <p>{{ content.intro.description }}</p>
+          </section>
+
+          <section
+            v-if="content.wishes.length"
+            class="about-wishes"
+            aria-labelledby="about-wishes-title"
+          >
+            <h2 id="about-wishes-title">{{ content.labels.wishes }}</h2>
+            <ul>
+              <li v-for="(wish, index) in content.wishes" :key="index">
+                <span aria-hidden="true"></span>{{ wish }}
+              </li>
+            </ul>
+          </section>
+
+          <section
+            v-if="content.photos.length"
+            class="about-photos"
+            aria-labelledby="about-photos-title"
+          >
+            <div class="about-section-title">
+              <span aria-hidden="true">02 /</span>
+              <h2 id="about-photos-title">{{ content.labels.photos }}</h2>
+            </div>
+            <div class="about-photo-grid">
+              <figure v-for="photo in content.photos" :key="photo.id">
+                <div class="about-photo-frame">
+                  <img
+                    v-if="!failed[`photo:${photo.id}`]"
+                    :src="photo.src"
+                    :alt="photo.alt"
+                    width="640"
+                    height="480"
+                    loading="lazy"
+                    decoding="async"
+                    @error="failed[`photo:${photo.id}`] = true"
+                  /><span v-else class="about-photo-fallback" role="img" :aria-label="photo.alt"
+                    >图片暂不可用</span
+                  >
+                </div>
+                <figcaption>{{ photo.caption || photo.alt }}</figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <div class="about-bottom-grid">
+            <section class="about-history" aria-labelledby="about-timeline-title">
+              <div class="about-section-title">
+                <span aria-hidden="true">03 /</span>
+                <h2 id="about-timeline-title">{{ content.labels.timeline }}</h2>
+              </div>
+              <ol v-if="content.timeline.length">
+                <li v-for="entry in content.timeline" :key="entry.id">
+                  <div class="about-history__marker" aria-hidden="true"></div>
+                  <time v-if="entry.date" :datetime="entry.date">{{
+                    displayDate(entry.date)
+                  }}</time>
+                  <h3>{{ entry.title }}</h3>
                   <p>{{ entry.description }}</p>
                 </li>
               </ol>
+              <p v-else class="about-muted">还没有公开的更新记录。</p>
             </section>
+
+            <aside class="about-commitment" aria-labelledby="about-commitment-title">
+              <span class="about-commitment__symbol" aria-hidden="true">↗</span>
+              <p class="about-commitment__eyebrow">{{ content.site.name }}</p>
+              <h2 id="about-commitment-title">{{ content.labels.commitment }}</h2>
+              <p class="about-commitment__copy">{{ content.site.promise }}</p>
+              <div class="about-commitment__number">
+                {{ stats.progress.toFixed(1) }}<small>%</small>
+              </div>
+              <div
+                class="about-progress"
+                role="progressbar"
+                :aria-label="content.labels.commitment"
+                :aria-valuenow="Number(stats.progress.toFixed(1))"
+                :aria-valuemin="0"
+                :aria-valuemax="100"
+              >
+                <span :style="{ width: `${stats.progress}%` }"></span>
+              </div>
+              <div class="about-progress-dates">
+                <time :datetime="content.site.startDate">{{
+                  displayDate(content.site.startDate)
+                }}</time
+                ><time :datetime="content.site.anniversaryDate">{{
+                  displayDate(content.site.anniversaryDate)
+                }}</time>
+              </div>
+            </aside>
           </div>
-        </div>
+          <footer class="about-footer">
+            <strong>{{ content.site.name }}</strong
+            ><span v-if="page"
+              >更新于
+              <time :datetime="page.updatedAt">{{ displayDate(page.updatedAt) }}</time></span
+            >
+          </footer>
+        </article>
       </div>
     </div>
   </OsWindow>
 </template>
 
-<style scoped lang="scss">
-.about-window :deep(.os-window__content) {
-  background: var(--app-surface-soft);
-
-  &::before,
-  &::after {
-    display: none;
-  }
-}
-
-.about-view {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  container: about / inline-size;
-  color: var(--app-text);
-  background: var(--app-surface-soft);
-}
-
-.about-scroll {
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--app-border) transparent;
-}
-
-.about-layout {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  align-items: start;
-  gap: 20px;
-  padding: 24px;
-}
-
-.profile {
-  min-width: 0;
-}
-
-.profile-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 292px;
-  border: 1.5px solid transparent;
-  border-radius: 26px;
-  background:
-    var(--app-profile-gradient) padding-box,
-    linear-gradient(135deg, #83d1ee, #b5b6f9 65%, #c8aff0) border-box;
-  box-shadow: 0 8px 24px var(--app-text-secondary)12;
-  overflow: hidden;
-
-  &__text {
-    padding: 30px 16px;
-    color: var(--app-text);
-
-    h1 {
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: 1px;
-    }
-
-    p {
-      margin-top: 6px;
-      color: var(--app-text-secondary);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 12px;
-      font-weight: 600;
-    }
-  }
-
-  &__cover {
-    width: 100%;
-    height: 160px;
-    border-radius: 24px 24px 0 0;
-    object-fit: cover;
-  }
-}
-
-.profile-wishes {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding: 0;
-  margin: 18px 0;
-  list-style: none;
-
-  li {
-    padding: 3px 7px;
-    border: 1px solid var(--app-border);
-    border-radius: 999px;
-    color: var(--app-accent);
-    background: var(--app-selected);
-    font-size: 12px;
-    white-space: nowrap;
-  }
-}
-
-.profile-photos {
-  display: grid;
-  gap: 12px;
-  padding: 0 18px;
-
-  img {
-    width: 100%;
-    height: auto;
-    border: 2px solid var(--app-border);
-    border-radius: 10px;
-  }
-}
-
-.about-main {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-
-.site-overview,
-.timeline {
-  padding: 10px;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: var(--app-surface);
-}
-
-.site-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(200px, 1fr);
-  gap: 10px;
-}
-
-.site-intro,
-.anniversary,
-.timeline-entry {
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
-}
-
-.site-intro {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-around;
-  gap: 36px;
-  min-width: 0;
-  min-height: 304px;
-  padding: 28px 16px;
-  text-align: center;
-
-  h2 {
-    font-size: clamp(24px, 3.6cqw, 52px);
-    font-weight: 400;
-    line-height: 1.3;
-
-    span {
-      color: var(--app-warm);
-    }
-  }
-
-  &__uptime {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 2px 4px;
-    font-size: clamp(14px, 1.9cqw, 28px);
-  }
-
-  &__days {
-    white-space: nowrap;
-
-    strong {
-      color: var(--app-warm);
-      font-size: clamp(30px, 4cqw, 54px);
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
-  }
-}
-
-.anniversary {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 24px 14px 0;
-  overflow: hidden;
-  background: linear-gradient(var(--app-warm-soft), var(--app-surface));
-
-  h2 {
-    margin-bottom: 22px;
-    text-align: center;
-    font-size: 16px;
-    font-weight: 400;
-
-    strong {
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
-  }
-
-  h3 {
-    margin-bottom: 6px;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 500;
-  }
-
-  p {
-    flex: 1;
-    margin-bottom: 22px;
-    color: var(--app-text-secondary);
-    font-size: 12px;
-    line-height: 1.9;
-  }
-
-  &__progress {
-    height: 8px;
-    margin-inline: -14px;
-    background: var(--app-warm-soft);
-
-    span {
-      display: block;
-      height: 100%;
-      border-radius: 0 4px 4px 0;
-      background: #f97316;
-    }
-  }
-}
-
-.timeline {
-  &__heading {
-    padding: 6px 0 16px;
-    text-align: center;
-    font-size: 16px;
-    font-weight: 600;
-  }
-
-  &__list {
-    display: grid;
-    gap: 10px;
-    padding: 0;
-    list-style: none;
-  }
-}
-
-.timeline-entry {
-  min-width: 0;
-  padding: 12px;
-
-  h3 {
-    margin-bottom: 10px;
-    font-size: 18px;
-    font-weight: 600;
-  }
-
-  time {
-    display: inline-block;
-    color: var(--app-text-secondary);
-    font-size: 0.85em;
-    font-weight: 500;
-  }
-
-  p {
-    color: var(--app-text-secondary);
-    font-size: 12px;
-    line-height: 1.9;
-    overflow-wrap: anywhere;
-  }
-}
-
-@container about (max-width: 760px) {
-  .about-layout {
-    grid-template-columns: 160px minmax(0, 1fr);
-    gap: 14px;
-    padding: 18px;
-  }
-
-  .profile-card__text {
-    padding-inline: 12px;
-
-    h1 {
-      font-size: 26px;
-    }
-  }
-
-  .profile-photos {
-    padding: 0 8px;
-  }
-
-  .site-overview {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .site-intro {
-    min-height: 220px;
-  }
-}
-
-@container about (max-width: 500px) {
-  .about-layout {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 14px;
-  }
-
-  .profile-card {
-    max-width: 280px;
-    margin-inline: auto;
-  }
-
-  .profile-photos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    max-width: 280px;
-    margin-inline: auto;
-  }
-
-  .site-intro h2 {
-    font-size: 28px;
-  }
-}
-
-
-.about-layout { max-width: 1360px; margin-inline: auto; gap: 24px; }
-.profile-card { box-shadow: 0 8px 24px color-mix(in srgb, var(--app-text-secondary) 8%, transparent); }
-.profile-card__text p { white-space: normal; overflow: visible; font-size: 13px; font-weight: 400; line-height: 1.8; }
-.site-overview, .timeline { border-radius: 16px; padding: 16px; }
-.timeline__list { gap: 12px; }
-.timeline-entry { padding: 20px; border-radius: 12px; }
-.timeline-entry p, .anniversary p { font-size: 14px; line-height: 1.9; }
-.timeline-entry time { font-size: 12px; }
-@container about (max-width: 500px) {
-  .about-layout { padding: 16px; gap: 20px; }
-  .timeline-entry { padding: 16px; }
-  .site-overview, .timeline { padding: 12px; }
-}
-</style>
+<style scoped lang="scss" src="./about.scss"></style>

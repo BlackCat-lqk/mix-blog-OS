@@ -185,7 +185,8 @@ export function contentPayload(
   for (const field of contentManagers[resource].fields) {
     const file = field.fileField ? files[field.fileField] : undefined
     const value = (values[field.key] ?? '').trim()
-    if (resource === 'music' && files.audio && ['title', 'artist'].includes(field.key) && !value) continue
+    if (resource === 'music' && files.audio && ['title', 'artist'].includes(field.key) && !value)
+      continue
     if (field.required && !value && !file)
       throw new Error(`请填写${field.label}${field.type === 'asset' ? '或选择文件' : ''}`)
     if (file && field.fileField) {
@@ -220,13 +221,11 @@ export function contentPayload(
       if (field.options && !field.options.some((option) => option.value === value))
         throw new Error(`请选择有效的${field.label}`)
       if ((field.type === 'url' || field.type === 'asset') && value) {
-        if (
-          !(
-            field.type === 'asset' &&
-            value.startsWith('/uploads/') &&
-            value === previous?.[field.key]
-          )
-        ) {
+        if (!(
+          field.type === 'asset' &&
+          value.startsWith('/uploads/') &&
+          value === previous?.[field.key]
+        )) {
           let parsed: URL
           try {
             parsed = new URL(value)

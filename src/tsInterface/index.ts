@@ -9,23 +9,23 @@ export type ResolvedTheme = 'light' | 'dark'
 export type ErrorStatusCode = 403 | 404 | 500
 
 export interface UserInfo {
-  isLogin: boolean;
-  _id: string;
-  userName: string;
-  email: string;
-  desc: string;
-  avatar: string;
-  sex: string;
-  birthday: string | null;
-  role: string;
-  status: string;
-  createdAt: string;
-  updatedAt: string;
+  isLogin: boolean
+  _id: string
+  userName: string
+  email: string
+  desc: string
+  avatar: string
+  sex: string
+  birthday: string | null
+  role: string
+  status: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface UserData {
-  token: string;
-  user: UserInfo;
+  token: string
+  user: UserInfo
 }
 
 export interface AppItem {
@@ -152,6 +152,10 @@ export interface Book {
   motif: string
   text: string
   source: 'sample' | 'local'
+  format?: 'txt' | 'mobi'
+  chapters?: { title: string; start: number }[]
+  images?: { id: string; alt: string }[]
+  coverImage?: string
   page: number
   started: boolean
   want: boolean
@@ -159,6 +163,16 @@ export interface Book {
   addedAt: number
   lastRead: number
 }
+
+export interface MobiParsedContent {
+  title: string
+  author: string
+  sections: { title: string; html: string }[]
+  images?: { id: string; blob: Blob }[]
+  coverImage?: string
+}
+
+export type MobiWorkerResponse = { result: MobiParsedContent } | { error: string }
 
 export interface WeatherCity {
   id: string
@@ -168,7 +182,15 @@ export interface WeatherCity {
   longitude: number
 }
 
-export type WeatherKind = 'clear' | 'partly-cloudy' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm' | 'unknown'
+export type WeatherKind =
+  | 'clear'
+  | 'partly-cloudy'
+  | 'cloudy'
+  | 'fog'
+  | 'rain'
+  | 'snow'
+  | 'storm'
+  | 'unknown'
 
 export interface WeatherConditions {
   label: string
@@ -302,6 +324,36 @@ export interface AboutTimelineEntry {
   description: string
 }
 
+export interface AboutPhoto {
+  id: string
+  src: string
+  alt: string
+  caption: string
+}
+
+export interface AboutContent {
+  profile: {
+    name: string
+    bio: string
+    location: string
+    status: string
+    coverUrl: string
+    coverAlt: string
+  }
+  intro: { eyebrow: string; title: string; highlight: string; description: string }
+  site: { name: string; startDate: string; anniversaryDate: string; promise: string }
+  labels: { story: string; wishes: string; photos: string; timeline: string; commitment: string }
+  wishes: string[]
+  photos: AboutPhoto[]
+  timeline: AboutTimelineEntry[]
+}
+
+export interface AboutDocument {
+  content: AboutContent
+  revision: number
+  updatedAt: string
+}
+
 export interface WallpaperData {
   current: string
   history: string[]
@@ -423,4 +475,82 @@ export interface ContentManagerConfig {
   title: string
   label: string
   fields: ContentField[]
+}
+
+export interface LanguageTerm {
+  id: string
+  en: string
+  zh: string
+  ipa: string
+  example: string
+  translation: string
+}
+
+export interface LanguageLesson {
+  id: string
+  title: string
+  subtitle: string
+  tip: string
+  terms: LanguageTerm[]
+}
+
+export interface LanguageUnit {
+  id: string
+  title: string
+  description: string
+  icon: string
+  lessons: LanguageLesson[]
+}
+
+export interface LanguageReview {
+  due: number
+  interval: number
+  mistakes: number
+}
+
+export interface LanguageProgress {
+  version: 1
+  goal: number
+  completed: string[]
+  bookmarks: string[]
+  reviews: Record<string, LanguageReview>
+  days: Record<string, { xp: number; lessons: number; reviews: number }>
+}
+
+export interface LanguageQuestion {
+  id: string
+  termId: string
+  type: 'meaning' | 'listen' | 'typing'
+  options: string[]
+  answer: string
+}
+
+export interface LanguageSessionResult {
+  incorrect: string[]
+  correct: number
+  total: number
+}
+
+export type LanguageReadingLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
+
+export interface LanguageArticle {
+  id: string
+  series: string
+  level: LanguageReadingLevel
+  title: string
+  subtitle: string
+  topic: string
+  summary: string
+  paragraphs: { en: string; zh: string }[]
+  vocabulary: { en: string; zh: string; note: string }[]
+  questions: { prompt: string; options: string[]; answer: number; explanation: string }[]
+}
+
+export interface LanguageReadingState {
+  version: 1
+  level: LanguageReadingLevel
+  fontSize: number
+  bilingual: boolean
+  bookmarks: string[]
+  records: Record<string, { paragraph: number; completed: boolean; updatedAt: number }>
 }

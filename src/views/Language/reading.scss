@@ -1,0 +1,918 @@
+.language-app {
+  .language-sidebar {
+    gap: 18px;
+    padding-top: 20px;
+  }
+  .language-brand,
+  .language-pair,
+  .learner-profile {
+    flex-shrink: 0;
+  }
+  .language-nav {
+    gap: 4px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .language-nav button {
+    min-height: 40px;
+    flex-shrink: 0;
+  }
+  .sidebar-note {
+    display: none;
+  }
+  .learner-profile {
+    margin-top: auto;
+  }
+  .language-scroll--reading {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .language-scroll--reading > .language-header {
+    flex-shrink: 0;
+  }
+  .reading-mini-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--lang-line);
+    border-radius: 13px;
+    background: var(--lang-green-soft);
+    color: var(--lang-green);
+  }
+  .reading-mini-icon svg {
+    width: 25px;
+    height: 25px;
+  }
+  .translation-intro,
+  .reading-library-intro {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  .translation-intro h2,
+  .reading-library-intro h2 {
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .translation-intro p,
+  .reading-library-intro p {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--lang-muted);
+  }
+  .translator-direction {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 24px;
+    padding: 10px 17px;
+    border: 1px solid var(--lang-line);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+    background: var(--lang-green-soft);
+  }
+  .translator-direction strong {
+    min-width: 60px;
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .translator-direction > span {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--lang-muted);
+  }
+  .translator-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--lang-line);
+    border-radius: 0 0 10px 10px;
+    overflow: hidden;
+    background: var(--lang-surface);
+  }
+  .translator-input,
+  .translator-output {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 300px;
+    padding: 19px;
+  }
+  .translator-input {
+    border-right: 1px solid var(--lang-line);
+  }
+  .translator-input > label,
+  .translation-result-heading h3 {
+    color: var(--lang-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .translator-input textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 195px;
+    resize: vertical;
+    margin-top: 14px;
+    padding: 3px;
+    border: 0;
+    background: transparent;
+    color: var(--lang-text);
+    font-size: 17px;
+    line-height: 1.9;
+  }
+  .translator-input textarea::placeholder {
+    color: var(--lang-muted);
+    font-size: 14px;
+  }
+  .translator-input-footer,
+  .translation-result-heading,
+  .translator-submit {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .translator-input-footer {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--lang-muted);
+  }
+  .translator-input-footer .over-limit {
+    color: var(--lang-error);
+  }
+  .translation-placeholder {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 28px 0;
+    color: var(--lang-muted);
+  }
+  .translation-placeholder svg {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 16px;
+    color: var(--lang-green);
+  }
+  .translation-placeholder p {
+    font-size: 14px;
+  }
+  .translation-placeholder span {
+    font-size: 11px;
+    margin-top: 8px;
+  }
+  .translated-text {
+    flex: 1;
+    margin-top: 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 17px;
+    line-height: 1.9;
+  }
+  .translation-result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 15px;
+  }
+  .translator-submit {
+    margin-top: 18px;
+  }
+  .translator-submit > p {
+    font-size: 11px;
+    color: var(--lang-muted);
+  }
+  .translation-service-note {
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+    margin-top: 30px;
+    padding: 17px;
+    border: 1px dashed var(--lang-line);
+    border-radius: 9px;
+    color: var(--lang-muted);
+    font-size: 11px;
+    line-height: 1.9;
+  }
+  .translation-service-note > svg {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    color: var(--lang-green);
+  }
+  .translation-service-note a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+  .graded-reading {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .reading-shelf-scroll {
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lang-line) transparent;
+  }
+  .reading-library-intro {
+    flex-wrap: wrap;
+    padding: 20px;
+    border: 1px solid var(--lang-line);
+    border-radius: 11px;
+    background: var(--lang-green-soft);
+  }
+  .reading-library-intro > div {
+    flex: 1;
+  }
+  .reading-library-intro .reading-mini-icon {
+    background: var(--lang-surface);
+  }
+  .reading-library-intro .eyebrow {
+    font-size: 9px;
+  }
+  .reading-library-intro h2 {
+    margin-top: 3px;
+  }
+  .reading-total {
+    margin-left: auto;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--lang-muted);
+  }
+  .reading-levels {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .reading-levels button {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 70px;
+    border: 1px solid var(--lang-line);
+    border-radius: 9px;
+    padding: 10px 4px;
+    background: var(--lang-surface);
+    color: var(--lang-muted);
+  }
+  .reading-levels button strong {
+    font:
+      22px/1.3 Georgia,
+      serif;
+  }
+  .reading-levels button span {
+    font-size: 10px;
+  }
+  .reading-levels button.selected {
+    border-color: var(--lang-green);
+    background: var(--lang-green-soft);
+    color: var(--lang-green);
+  }
+  .reading-level-description {
+    margin-top: 13px;
+    color: var(--lang-muted);
+    font-size: 12px;
+  }
+  .reading-level-description strong {
+    margin-right: 12px;
+    font-weight: 500;
+    color: var(--lang-green);
+  }
+  .reading-shelf-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+    margin-bottom: 17px;
+  }
+  .reading-shelf-tools .word-search {
+    min-width: 160px;
+  }
+  .reading-shelf-tools .word-filters {
+    margin: 0;
+    gap: 5px;
+  }
+  .reading-shelf-tools .word-filters button {
+    padding-inline: 10px;
+  }
+  .reading-card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .reading-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--lang-line);
+    border-radius: 12px;
+    background: var(--lang-surface);
+  }
+  .reading-card-art {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 9px;
+    min-height: 118px;
+    background: var(--lang-warm);
+    color: var(--lang-gold);
+  }
+  .reading-card-art--tree {
+    background: var(--lang-green-soft);
+    color: var(--lang-green);
+  }
+  .reading-card-art > svg {
+    width: 41px;
+    height: 41px;
+    stroke-width: 1.2;
+  }
+  .reading-card-art > span {
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+  .reading-card-art .icon-button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--lang-surface);
+  }
+  .reading-card-copy {
+    padding: 19px;
+  }
+  .reading-card-copy h3 {
+    margin-top: 12px;
+    font:
+      25px/1.3 Georgia,
+      serif;
+  }
+  .reading-card-subtitle {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--lang-muted);
+  }
+  .reading-card-summary {
+    min-height: 45px;
+    margin-top: 12px;
+    color: var(--lang-muted);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  .reading-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 7px;
+    margin-top: 15px;
+    color: var(--lang-muted);
+    font-size: 10px;
+  }
+  .reading-card .progress-track {
+    margin-top: 9px;
+    height: 3px;
+  }
+  .reading-open-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 13px;
+    padding: 10px 0 0;
+    border: 0;
+    border-top: 1px solid var(--lang-line);
+    background: transparent;
+    color: var(--lang-green);
+    font-size: 12px;
+  }
+  .reading-open-button:hover {
+    text-decoration: underline;
+  }
+  .reading-editor-note {
+    margin-top: 22px;
+    padding-bottom: 12px;
+    color: var(--lang-muted);
+    font-size: 11px;
+    line-height: 1.9;
+  }
+  .graded-reader {
+    --reader-ink: var(--lang-text);
+    --reader-paper: var(--lang-surface);
+    --reader-muted: var(--lang-muted);
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    border: 1px solid var(--lang-line);
+    border-radius: 10px;
+    background: var(--lang-surface);
+    overflow: hidden;
+  }
+  .reading-toolbar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 9px 15px;
+    border-bottom: 1px solid var(--lang-line);
+  }
+  .version-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--lang-muted);
+  }
+  .version-picker select {
+    max-width: 155px;
+    min-height: 36px;
+    padding: 6px;
+    border: 1px solid var(--lang-line);
+    border-radius: 6px;
+    color: var(--lang-text);
+    background: var(--lang-bg);
+    font-size: 11px;
+  }
+  .reading-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+  }
+  .reading-preferences {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 9px 18px;
+    padding: 9px 18px;
+    border-bottom: 1px solid var(--lang-line);
+    font-size: 11px;
+    color: var(--lang-muted);
+  }
+  .reading-preferences label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .reading-preferences input {
+    accent-color: var(--lang-green);
+    width: 15px;
+    height: 15px;
+  }
+  .reading-preferences select {
+    min-height: 30px;
+    border: 1px solid var(--lang-line);
+    border-radius: 4px;
+    padding: 3px;
+    background: var(--lang-surface);
+    font-size: 11px;
+  }
+  .reading-preferences > span {
+    margin-left: auto;
+    font-size: 10px;
+  }
+  .reading-preferences .vocabulary-toggle {
+    display: none;
+  }
+  .article-reading-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    flex: 1;
+    min-height: 0;
+  }
+  .graded-article {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 27px 28px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lang-line) transparent;
+    scroll-padding-top: 20px;
+  }
+  .graded-article-heading {
+    margin-bottom: 25px;
+    border-bottom: 1px solid var(--lang-line);
+    padding-bottom: 23px;
+  }
+  .graded-article-heading h2 {
+    margin-top: 10px;
+    font:
+      32px/1.25 Georgia,
+      serif;
+  }
+  .graded-article-heading > p {
+    margin-top: 9px;
+    color: var(--lang-muted);
+    font-size: 13px;
+  }
+  .graded-paragraph {
+    position: relative;
+    margin-top: 20px;
+  }
+  .paragraph-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+  }
+  .paragraph-label > span {
+    font-size: 10px;
+    color: var(--lang-muted);
+    letter-spacing: 2px;
+  }
+  .paragraph-label .icon-button {
+    width: 30px;
+    height: 30px;
+    padding: 7px;
+  }
+  .graded-paragraph > p[lang='en'] {
+    font:
+      var(--reading-font-size, 18px)/1.95 Georgia,
+      'Times New Roman',
+      serif;
+    overflow-wrap: break-word;
+  }
+  .graded-paragraph .paragraph-translation {
+    margin-top: 15px;
+    padding: 13px 15px;
+    border-left: 2px solid var(--lang-line);
+    background: var(--lang-bg);
+    color: var(--lang-muted);
+    font-size: 13px;
+    line-height: 1.95;
+  }
+  .article-notes {
+    padding: 23px 17px;
+    overflow-y: auto;
+    border-left: 1px solid var(--lang-line);
+    background: var(--lang-bg);
+    scrollbar-width: thin;
+  }
+  .article-notes > .eyebrow {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+  .article-notes h3 {
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 7px;
+  }
+  .reading-vocabulary {
+    margin-top: 20px;
+    padding-bottom: 17px;
+    border-bottom: 1px solid var(--lang-line);
+  }
+  .reading-vocabulary > div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .reading-vocabulary strong {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .reading-vocabulary .icon-button {
+    width: 29px;
+    height: 32px;
+    padding: 7px;
+  }
+  .reading-vocabulary > p {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .reading-vocabulary > small {
+    display: block;
+    margin-top: 8px;
+    color: var(--lang-muted);
+    font-size: 11px;
+    line-height: 1.8;
+  }
+  .reading-notes-tip {
+    margin-top: 24px;
+    color: var(--lang-muted);
+    font-size: 11px;
+    line-height: 1.9;
+  }
+  .reading-notes-tip svg {
+    width: 20px;
+    height: 20px;
+    margin-bottom: 10px;
+    color: var(--lang-gold);
+  }
+  .reading-quiz {
+    margin-top: 35px;
+    border-top: 1px solid var(--lang-line);
+    padding-top: 25px;
+  }
+  .reading-quiz .section-heading {
+    align-items: flex-start;
+  }
+  .reading-quiz h3 {
+    font-size: 16px;
+    margin-top: 6px;
+    font-weight: 500;
+  }
+  .reading-quiz fieldset {
+    min-width: 0;
+    border: 0;
+    margin: 22px 0;
+    padding: 0;
+  }
+  .reading-quiz legend {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .reading-quiz fieldset label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px;
+    margin-top: 7px;
+    border: 1px solid var(--lang-line);
+    border-radius: 7px;
+    font-size: 13px;
+    line-height: 1.7;
+    cursor: pointer;
+  }
+  .reading-quiz input {
+    flex-shrink: 0;
+    margin-top: 5px;
+    accent-color: var(--lang-green);
+  }
+  .reading-quiz .quiz-correct {
+    background: var(--lang-green-soft);
+    border-color: var(--lang-green);
+  }
+  .reading-quiz .quiz-wrong {
+    background: var(--lang-error-bg);
+    border-color: var(--lang-error);
+  }
+  .quiz-explanation,
+  .quiz-score {
+    padding: 11px 0;
+    font-size: 12px;
+    color: var(--lang-muted);
+    line-height: 1.9;
+  }
+  .reading-finish {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    margin-top: 32px;
+    padding: 26px 0 10px;
+    border-top: 1px solid var(--lang-line);
+    text-align: center;
+  }
+  .reading-finish > svg {
+    width: 27px;
+    height: 27px;
+    color: var(--lang-green);
+  }
+  .reading-finish p {
+    font-size: 12px;
+    color: var(--lang-muted);
+  }
+  .graded-reader .translation-panel {
+    border-color: var(--lang-line);
+  }
+  .graded-reader .translate-button {
+    color: var(--lang-green);
+    background: var(--lang-green-soft);
+  }
+  .graded-reader .translation-error {
+    color: var(--lang-error);
+  }
+  .graded-reader .translation-header button {
+    width: 30px;
+    height: 30px;
+  }
+}
+@container language-main (max-width: 800px) {
+  .language-app .article-reading-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .language-app .article-notes {
+    display: none;
+  }
+  .language-app .reading-preferences .vocabulary-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+  .language-app .reading-preferences > span {
+    display: none;
+  }
+  .language-app .notes-open .graded-article {
+    display: none;
+  }
+  .language-app .notes-open .article-notes {
+    display: block;
+    border-left: 0;
+  }
+}
+@container language-main (max-width: 500px) {
+  .language-app .translator-columns {
+    grid-template-columns: 1fr;
+  }
+  .language-app .translator-input {
+    border-right: 0;
+    border-bottom: 1px solid var(--lang-line);
+  }
+  .language-app .translator-input,
+  .language-app .translator-output {
+    min-height: 220px;
+    padding: 16px;
+  }
+  .language-app .translator-input textarea {
+    min-height: 130px;
+  }
+  .language-app .translator-direction {
+    gap: 9px;
+    padding: 8px 12px;
+  }
+  .language-app .translator-direction strong {
+    min-width: 50px;
+    font-size: 13px;
+  }
+  .language-app .translator-direction > span {
+    font-size: 9px;
+  }
+  .language-app .translation-intro h2 {
+    font-size: 16px;
+  }
+  .language-app .translator-submit {
+    align-items: flex-start;
+  }
+  .language-app .translator-submit > p {
+    max-width: 48%;
+  }
+  .language-app .translator-submit .primary-button {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .language-app .reading-library-intro {
+    padding: 15px;
+    gap: 12px;
+  }
+  .language-app .reading-library-intro .reading-mini-icon {
+    display: none;
+  }
+  .language-app .reading-library-intro h2 {
+    font-size: 17px;
+  }
+  .language-app .reading-total {
+    font-size: 10px;
+  }
+  .language-app .reading-levels {
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 16px;
+    gap: 7px;
+  }
+  .language-app .reading-levels button {
+    min-height: 61px;
+    padding: 8px 4px;
+  }
+  .language-app .reading-levels button strong {
+    font-size: 21px;
+  }
+  .language-app .reading-level-description strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .language-app .reading-card-grid {
+    grid-template-columns: 1fr;
+  }
+  .language-app .reading-shelf-tools .word-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .language-app .reading-shelf-tools .word-search input {
+    font-size: 16px;
+  }
+  .language-app .reading-shelf-tools .word-filters {
+    width: 100%;
+  }
+  .language-app .reading-shelf-tools .word-filters button {
+    flex: 1;
+    padding-inline: 7px;
+  }
+  .language-app .reading-card-art {
+    min-height: 95px;
+  }
+  .language-app .reading-card-summary {
+    min-height: 0;
+  }
+  .language-app .reading-toolbar {
+    padding: 7px 10px;
+    gap: 5px 10px;
+  }
+  .language-app .reading-toolbar > .text-button {
+    padding-inline: 0;
+  }
+  .language-app .version-picker {
+    margin-left: auto;
+  }
+  .language-app .version-picker > span {
+    display: none;
+  }
+  .language-app .version-picker select {
+    max-width: 135px;
+  }
+  .language-app .reading-toolbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .language-app .reading-toolbar-actions > button {
+    min-height: 32px;
+    height: 32px;
+  }
+  .language-app .reading-preferences {
+    padding: 8px 10px;
+    gap: 7px 12px;
+    font-size: 10px;
+  }
+  .language-app .reading-preferences .vocabulary-toggle {
+    font-size: 10px;
+    padding: 0;
+    min-height: 30px;
+  }
+  .language-app .graded-article {
+    padding: 20px 17px;
+  }
+  .language-app .graded-article-heading h2 {
+    font-size: 28px;
+  }
+  .language-app .reading-quiz .section-heading > span {
+    font-size: 10px;
+  }
+  .language-app .article-notes {
+    padding: 20px;
+  }
+}
+@container os-window (max-width: 650px) {
+  .language-app .language-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+  }
+  .language-app .language-nav button {
+    min-width: 0;
+    min-height: 36px;
+  }
+  .language-app .language-sidebar {
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .language-app .learner-profile {
+    display: none;
+  }
+  .language-app .language-scroll--reading {
+    padding-bottom: 12px;
+  }
+  .language-app .language-scroll--reading > .language-header {
+    margin-bottom: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .language-app .graded-article {
+    scroll-behavior: auto;
+  }
+}
+
+@media (max-height: 560px) {
+  .language-app .language-scroll--reading {
+    padding: 12px 18px;
+  }
+  .language-app .language-scroll--reading > .language-header {
+    display: none;
+  }
+  .language-app .language-pair,
+  .language-app .learner-profile {
+    display: none;
+  }
+  .language-app .language-sidebar {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    gap: 12px;
+  }
+}

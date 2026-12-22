@@ -89,7 +89,9 @@ const selected = defineModel<string>({ required: true })
     img {
       width: 18px;
     }
-    img[src$='.svg'] { filter: var(--app-icon-filter); }
+    img[src$='.svg'] {
+      filter: var(--app-icon-filter);
+    }
 
     span {
       font-size: 14px;
@@ -98,9 +100,19 @@ const selected = defineModel<string>({ required: true })
   }
 }
 @container os-window (max-width: 560px) {
-  .window-sidebar { flex: 0 0 auto; min-width: 0; }
-  .window-sidebar__menu { flex-direction: row; overflow-x: auto; }
-  .window-sidebar__item { flex-shrink: 0; }
-  .window-sidebar__header { padding-inline: 4px; }
+  .window-sidebar {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .window-sidebar__menu {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .window-sidebar__item {
+    flex-shrink: 0;
+  }
+  .window-sidebar__header {
+    padding-inline: 4px;
+  }
 }
 </style>

@@ -1,34 +1,29 @@
+import { loadSource as load, readProject as read } from './helpers/modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import vm from 'node:vm'
-import ts from 'typescript'
+
 import { parse, compileScript } from '@vue/compiler-sfc'
 import * as Vue from 'vue'
 
-function load(source, imports = {}) {
-  const output = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText
-  const module = { exports: {} }
-  vm.runInThisContext(`(function(require, module, exports) {\n${output}\n})`)(
-    (name) => {
-      if (!(name in imports)) throw new Error(`Unexpected import: ${name}`)
-      return imports[name]
-    }, module, module.exports,
-  )
-  return module.exports
-}
-const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
 const library = load(read('src/views/TV/library.ts'))
-const movie = { id: 'sintel-trailer', title: '辛特尔', url: 'https://example.com/video.mp4', source: 'sample' }
+const movie = {
+  id: 'sintel-trailer',
+  title: '辛特尔',
+  url: 'https://example.com/video.mp4',
+  source: 'sample',
+}
 function storage(t, value = null) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   const state = { value }
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
-    getItem: () => state.value,
-    setItem: (_key, next) => { state.value = next },
-  } })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: () => state.value,
+      setItem: (_key, next) => {
+        state.value = next
+      },
+    },
+  })
   t.after(() => {
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
     else delete globalThis.localStorage
@@ -51,9 +46,13 @@ test('观看位置只接受有限时长，限制时间范围且不虚构完成�
 
 test('保存和恢复待看及观看进度，忽略损坏记录和重复收藏', (t) => {
   const disk = storage(t)
-  const state = { watchlist: ['one', 'one', 1], progress: {
-    good: library.playbackProgress(5, 20), invalid: { time: 50, duration: 20, completed: false, updatedAt: 0 },
-  } }
+  const state = {
+    watchlist: ['one', 'one', 1],
+    progress: {
+      good: library.playbackProgress(5, 20),
+      invalid: { time: 50, duration: 20, completed: false, updatedAt: 0 },
+    },
+  }
   library.saveTVState(state)
   assert(disk.value.includes('good'))
   const restored = library.loadTVState()
@@ -62,7 +61,9 @@ test('保存和恢复待看及观看进度，忽略损坏记录和重复收藏',
   assert.equal(restored.state.progress.invalid, undefined)
   disk.value = '{bad'
   assert.match(library.loadTVState().error, /无法读取/)
-  globalThis.localStorage.setItem = () => { throw new Error('Full') }
+  globalThis.localStorage.setItem = () => {
+    throw new Error('Full')
+  }
   assert.throws(() => library.saveTVState(state), /未能保存/)
 })
 
@@ -86,16 +87,34 @@ function player(t, initialProgress) {
   const script = compileScript(descriptor, { id: 'tv-player-test' })
   const component = load(script.content, { vue: Vue, './library': library }).default
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: { addEventListener() {}, removeEventListener() {} } })
-  const renderer = Vue.createRenderer({ createComment: () => ({}), insert() {}, remove() {}, parentNode: () => null, nextSibling: () => null })
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { addEventListener() {}, removeEventListener() {} },
+  })
+  const renderer = Vue.createRenderer({
+    createComment: () => ({}),
+    insert() {},
+    remove() {},
+    parentNode: () => null,
+    nextSibling: () => null,
+  })
   component.render = () => null
   const props = Vue.reactive({ movie, progress: initialProgress, suspended: false })
   const events = []
-  const app = renderer.createApp({ render: () => Vue.h(component, { ...props, onProgress: (...args) => events.push(args) }) })
+  const app = renderer.createApp({
+    render: () => Vue.h(component, { ...props, onProgress: (...args) => events.push(args) }),
+  })
   const vm = app.mount({})
   const setup = vm.$.subTree.component.devtoolsRawSetupState
-  const video = { currentTime: 0, duration: 50, ended: false, play: t.mock.fn(async () => {}),
-    pause: t.mock.fn(), load: t.mock.fn(), removeAttribute: t.mock.fn() }
+  const video = {
+    currentTime: 0,
+    duration: 50,
+    ended: false,
+    play: t.mock.fn(async () => {}),
+    pause: t.mock.fn(),
+    load: t.mock.fn(),
+    removeAttribute: t.mock.fn(),
+  }
   setup.video.value = video
   t.after(() => {
     app.unmount()

@@ -33,7 +33,7 @@
   --app-shadow: 0 24px 80px #14213d26, 0 2px 8px #14213d0d;
   --app-motion-fast: 160ms;
   --app-motion-normal: 240ms;
-  --app-ease: cubic-bezier(.2, .8, .2, 1);
+  --app-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 [data-theme='dark'] {

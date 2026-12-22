@@ -16,6 +16,13 @@ import { contentManagers, contentPayload, fileRules } from '../contentManagement
 
 const props = defineProps<{ resource: ContentResource; active: boolean }>()
 const config = contentManagers[props.resource]
+const description = {
+  music: '维护在线曲库，让好音乐随时可听。',
+  'gallery/albums': '整理主题图集，为每段记忆留一个位置。',
+  'gallery/media': '管理图片与视频，维护图集中的每一份内容。',
+  'navigation/categories': '规划清晰的分类，让好网站更容易被发现。',
+  'navigation/sites': '维护网站链接、图标与介绍，收藏值得一访的内容。',
+}[props.resource]
 const store = useUserInfoStore()
 const { items, total, loading, error, query, pageCount, load, changePage } = useContentList(
   props.resource,
@@ -123,6 +130,12 @@ function search() {
     query.parentId = relationFilter.value === '__root__' ? '' : relationFilter.value || undefined
   void load()
 }
+function resetFilters() {
+  keyword.value = ''
+  status.value = ''
+  relationFilter.value = ''
+  search()
+}
 function open(action: typeof mode.value, item?: ContentRecord) {
   editorVersion.value++
   mode.value = action
@@ -188,8 +201,8 @@ onBeforeUnmount(() => {
   <section v-reveal.self class="content-manager" :aria-label="config.title">
     <header class="manager-header">
       <div>
-        <p>控制面板 / {{ config.title }}</p>
         <h1>{{ config.title }}</h1>
+        <p class="manager-description">{{ description }}</p>
       </div>
       <button
         class="primary"
@@ -200,6 +213,29 @@ onBeforeUnmount(() => {
         ＋ 新增{{ config.label }}
       </button>
     </header>
+    <div class="panel-summary" aria-label="内容列表概况">
+      <div>
+        <span>匹配{{ config.label }}</span
+        ><strong>{{ loading || error ? '—' : total }}<small>项</small></strong>
+        <p>当前筛选结果</p>
+      </div>
+      <div>
+        <span>本页正常</span
+        ><strong
+          >{{ loading || error ? '—' : items.filter((item) => item.status === 'active').length
+          }}<small>项</small></strong
+        >
+        <p>当前页可用内容</p>
+      </div>
+      <div>
+        <span>本页停用</span
+        ><strong
+          >{{ loading || error ? '—' : items.filter((item) => item.status !== 'active').length
+          }}<small>项</small></strong
+        >
+        <p>当前页已停用内容</p>
+      </div>
+    </div>
     <form class="manager-toolbar" role="search" @submit.prevent="search">
       <input
         v-model="keyword"
@@ -233,6 +269,15 @@ onBeforeUnmount(() => {
       ><button type="button" :disabled="loading || saving || optionsLoading" @click="refresh">
         刷新
       </button>
+      <button
+        v-if="keyword || status || relationFilter || query.keyword || query.status"
+        class="filter-reset"
+        type="button"
+        :disabled="loading || saving"
+        @click="resetFilters"
+      >
+        重置
+      </button>
     </form>
     <p v-if="message" class="manager-notice" role="status">{{ message }}</p>
     <p v-if="optionsError" class="manager-error" role="alert">
@@ -245,15 +290,29 @@ onBeforeUnmount(() => {
           : '请先到导航分类管理创建一级和二级分类。'
       }}
     </p>
-    <div class="manager-table">
+    <div class="panel-list-heading">
+      <h2>{{ config.label }}列表 <span>{{ loading || error ? '—' : total }}</span></h2>
+      <p>共 {{ pageCount }} 页 · 每页 {{ query.pageSize }} 项</p>
+    </div>
+    <div
+      class="manager-table"
+      :aria-busy="loading"
+      tabindex="0"
+      role="region"
+      :aria-label="`可横向滚动的${config.label}表格`"
+    >
       <table>
+        <caption class="sr-only">
+          {{ config.label
+          }}列表
+        </caption>
         <thead>
           <tr>
-            <th>名称</th>
-            <th>分类 / 说明</th>
-            <th>状态</th>
-            <th>排序</th>
-            <th>操作</th>
+            <th scope="col">名称</th>
+            <th scope="col">分类 / 说明</th>
+            <th scope="col">状态</th>
+            <th scope="col">排序</th>
+            <th scope="col">操作</th>
           </tr>
         </thead>
         <tbody v-reveal="items">
@@ -267,7 +326,9 @@ onBeforeUnmount(() => {
                   width="36"
                   height="36"
                   loading="lazy"
-                /><span>{{ label(item) }}</span>
+                /><span v-else class="manager-placeholder" aria-hidden="true">{{
+                  label(item).slice(0, 1)
+                }}</span><span>{{ label(item) }}</span>
               </div>
             </td>
             <td class="manager-detail" :title="group(item)">{{ group(item) }}</td>
@@ -280,12 +341,14 @@ onBeforeUnmount(() => {
             <td class="manager-actions">
               <button
                 type="button"
+                :aria-label="`编辑${config.label} ${label(item)}`"
                 :disabled="saving || optionsLoading || !!optionsError"
                 @click="open('edit', item)"
               >
                 编辑</button
               ><button
                 class="danger-text"
+                :aria-label="`删除${config.label} ${label(item)}`"
                 type="button"
                 :disabled="saving"
                 @click="open('delete', item)"
@@ -317,15 +380,40 @@ onBeforeUnmount(() => {
       @change="changePage"
     />
 
-    <dialog v-dialog-motion ref="dialog" class="manager-dialog" :aria-labelledby="titleId" @cancel.prevent="close">
+    <dialog
+      v-dialog-motion
+      ref="dialog"
+      class="manager-dialog"
+      :aria-labelledby="titleId"
+      @cancel.prevent="close"
+    >
       <form novalidate @submit.prevent="submit">
         <header>
           <h2 :id="titleId">
             {{ mode === 'delete' ? '删除' : mode === 'edit' ? '编辑' : '新增' }}{{ config.label }}
           </h2>
+          <button
+            type="button"
+            class="dialog-close"
+            aria-label="关闭内容编辑弹窗"
+            :disabled="saving"
+            @click="close"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
         </header>
         <div class="manager-dialog-body">
-          <p v-if="resource === 'music' && mode !== 'delete'" class="manager-hint">上传音频后，缺少的封面、歌词、专辑和时长会尝试从内嵌信息获取；歌曲名和歌手也可留空自动读取。</p>
+          <p v-if="resource === 'music' && mode !== 'delete'" class="manager-hint">
+            上传音频后，缺少的封面、歌词、专辑和时长会尝试从内嵌信息获取；歌曲名和歌手也可留空自动读取。
+          </p>
           <template v-if="mode === 'delete'"
             ><p>确定删除「{{ selected ? label(selected) : '' }}」吗？</p>
             <p class="manager-hint">删除后无法恢复，上传文件也会被清理。</p></template
@@ -415,255 +503,4 @@ onBeforeUnmount(() => {
   </section>
 </template>
 
-<style scoped lang="scss">
-.content-manager {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  padding: 20px;
-  overflow-y: auto;
-  color: var(--app-window-color);
-  font-size: 13px;
-}
-.manager-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  p {
-    opacity: 0.55;
-    font-size: 12px;
-    margin-bottom: 8px;
-  }
-  h1 {
-    font-size: 23px;
-  }
-}
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-button {
-  border: 1px solid #8884;
-  background: transparent;
-  border-radius: 7px;
-  padding: 7px 11px;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid #0067c0;
-  outline-offset: 2px;
-}
-.primary {
-  background: #0067c0;
-  color: white;
-  border-color: transparent;
-}
-.danger {
-  background: #c73838;
-  color: white;
-  border-color: transparent;
-}
-.manager-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-  input {
-    flex: 1;
-    min-width: 120px;
-  }
-  select {
-    max-width: 190px;
-  }
-}
-input,
-select,
-textarea {
-  padding: 8px 10px;
-  border: 1px solid #8884;
-  border-radius: 7px;
-  background: var(--app-window-background-color);
-}
-.manager-notice {
-  padding: 10px;
-  border-radius: 7px;
-  background: #21865718;
-  color: var(--app-success);
-  margin-bottom: 14px;
-}
-.manager-error {
-  color: var(--app-danger);
-  overflow-wrap: anywhere;
-  margin: 10px 0;
-}
-.manager-hint {
-  opacity: 0.65;
-  font-size: 12px;
-  margin: 10px 0;
-}
-.manager-table {
-  border: 1px solid #8883;
-  border-radius: 9px;
-  overflow-x: auto;
-}
-table {
-  border-collapse: collapse;
-  width: 100%;
-  min-width: 480px;
-  text-align: left;
-}
-th {
-  background: #8881;
-  font-weight: 500;
-  white-space: nowrap;
-}
-th,
-td {
-  padding: 11px 12px;
-}
-td {
-  border-top: 1px solid #8882;
-}
-.manager-name {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  max-width: 230px;
-  span {
-    overflow-wrap: anywhere;
-  }
-  img {
-    flex-shrink: 0;
-    border-radius: 6px;
-    object-fit: cover;
-  }
-}
-.manager-detail {
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.7;
-}
-.manager-status {
-  padding: 3px 6px;
-  border-radius: 4px;
-  background: #8882;
-  white-space: nowrap;
-  &.active {
-    color: var(--app-success);
-    background: #21865718;
-  }
-}
-.manager-actions {
-  white-space: nowrap;
-  button {
-    border: 0;
-    padding: 3px 6px;
-    color: var(--app-accent);
-  }
-  .danger-text {
-    color: var(--app-danger);
-  }
-}
-.manager-empty {
-  padding: 40px 15px;
-  text-align: center;
-  p {
-    margin-bottom: 12px;
-  }
-}
-.manager-dialog {
-  width: min(540px, calc(100vw - 32px));
-  max-height: calc(100dvh - 40px);
-  margin: auto;
-  padding: 0;
-  border: 1px solid #8884;
-  border-radius: 12px;
-  color: var(--app-window-color);
-  background: var(--app-window-background-color);
-  font-size: 13px;
-  &::backdrop {
-    background: #0005;
-  }
-  header {
-    padding: 20px 24px 16px;
-  }
-  h2 {
-    font-size: 19px;
-  }
-  footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 16px 24px;
-    border-top: 1px solid #8883;
-  }
-}
-.manager-dialog-body {
-  padding: 0 24px 20px;
-  overflow-wrap: anywhere;
-}
-fieldset {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  border: 0;
-}
-.manager-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  input,
-  select,
-  textarea {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-  input[type='file'] {
-    font-size: 12px;
-    padding: 6px;
-  }
-  small {
-    opacity: 0.6;
-    font-size: 12px;
-  }
-  textarea {
-    resize: vertical;
-  }
-}
-.required {
-  color: var(--app-danger);
-}
-
-
-.content-manager { padding: 24px; }
-.manager-header h1 { font-size: 26px; }
-.manager-header p, .manager-hint, .manager-detail { color: var(--app-text-secondary); opacity: 1; }
-.manager-toolbar { padding: 16px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-surface-soft); }
-.manager-toolbar input, .manager-toolbar select { min-height: 40px; }
-button { min-height: 36px; border-color: var(--app-border); border-radius: 8px; }
-.primary { color: var(--app-on-accent); background: var(--app-accent); border-color: var(--app-accent); }
-input, select, textarea { background: var(--app-input-bg); border-color: var(--app-border); }
-.manager-table { border-color: var(--app-border); border-radius: 12px; }
-th { background: var(--app-surface-soft); }
-tbody tr:hover { background: var(--app-hover); }
-@container os-window (max-width: 560px) { .content-manager { padding: 16px; } .manager-toolbar { padding: 12px; } }
-</style>
+<style scoped lang="scss" src="../panel-content.scss"></style>

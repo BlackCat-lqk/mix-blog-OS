@@ -1,28 +1,11 @@
+import { loadSource as load, readProject as read, loadProject } from './helpers/modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import vm from 'node:vm'
-import ts from 'typescript'
+
 import * as Vue from 'vue'
 import { parse, compileScript } from '@vue/compiler-sfc'
-import * as validation from '../src/utils/validation.ts'
+const validation = loadProject('src/utils/validation.ts')
 
-const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
-function load(source, imports) {
-  const output = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText
-  const module = { exports: {} }
-  vm.runInThisContext(`(function(require,module,exports){\n${output}\n})`)(
-    (name) => {
-      if (!(name in imports)) throw new Error(`Unexpected import: ${name}`)
-      return imports[name]
-    },
-    module,
-    module.exports,
-  )
-  return module.exports
-}
 const pending = () => {
   let resolve, reject
   const promise = new Promise((a, b) => {

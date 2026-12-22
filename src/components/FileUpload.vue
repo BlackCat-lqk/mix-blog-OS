@@ -2,11 +2,28 @@
   <div class="file-upload">
     <span :id="labelId" class="file-upload__label">{{ label }}</span>
     <div class="file-upload__actions">
-      <button type="button" class="input-file" :aria-describedby="labelId" :disabled="disabled" @click="handleClick">{{ selected ? '重新选择' : '选择文件' }}</button>
+      <button
+        type="button"
+        class="input-file"
+        :aria-describedby="labelId"
+        :disabled="disabled"
+        @click="handleClick"
+      >
+        {{ selected ? '重新选择' : '选择文件' }}
+      </button>
       <span v-if="selected" class="file-upload__name" role="status">{{ selected.name }}</span>
-      <button v-if="selected" type="button" class="input-file" :disabled="disabled" @click="clear">移除</button>
+      <button v-if="selected" type="button" class="input-file" :disabled="disabled" @click="clear">
+        移除
+      </button>
     </div>
-    <input ref="fileInput" type="file" :accept="accept" :disabled="disabled" hidden @change="handleFileChange" />
+    <input
+      ref="fileInput"
+      type="file"
+      :accept="accept"
+      :disabled="disabled"
+      hidden
+      @change="handleFileChange"
+    />
     <p v-if="error" class="file-upload__error" role="alert">{{ error }}</p>
   </div>
 </template>
@@ -16,11 +33,18 @@ import { ref, useId } from 'vue'
 import type { FileUploadEmits } from '@/tsInterface/index'
 
 const fileInput = ref<HTMLInputElement | null>(null)
-const props = withDefaults(defineProps<{ accept?: string; maxSize?: number | string; label?: string; disabled?: boolean }>(), { accept: '', maxSize: 0, label: '上传文件', disabled: false })
+const props = withDefaults(
+  defineProps<{ accept?: string; maxSize?: number | string; label?: string; disabled?: boolean }>(),
+  { accept: '', maxSize: 0, label: '上传文件', disabled: false },
+)
 const selected = defineModel<File | null>({ default: null })
 const error = ref('')
 const labelId = useId()
-function clear() { selected.value = null; error.value = ''; if (fileInput.value) fileInput.value.value = '' }
+function clear() {
+  selected.value = null
+  error.value = ''
+  if (fileInput.value) fileInput.value.value = ''
+}
 
 const emit = defineEmits<FileUploadEmits>()
 
@@ -58,9 +82,26 @@ const handleFileChange = (event: Event) => {
   border: 1px solid var(--app-border);
   color: var(--app-text);
 }
-.file-upload { display: grid; gap: 8px; font-size: 13px; }
-.file-upload__label { font-weight: 500; }
-.file-upload__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.file-upload__name { color: var(--app-text-secondary); overflow-wrap: anywhere; min-width: 0; }
-.file-upload__error { color: var(--app-danger); }
+.file-upload {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.file-upload__label {
+  font-weight: 500;
+}
+.file-upload__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.file-upload__name {
+  color: var(--app-text-secondary);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.file-upload__error {
+  color: var(--app-danger);
+}
 </style>
