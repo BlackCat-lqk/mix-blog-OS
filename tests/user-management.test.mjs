@@ -303,6 +303,7 @@ test('桌面与应用总览仅向管理员显示控制面板，降权或退出�
   const component = loadCode(script, {
     vue: Vue,
     '@/config/index': configs,
+    '@/components/BrandLogo.vue': { default: {} },
     '@/stores/wallpaper': { useWallpaperStore: () => Vue.reactive({ initialized: false }) },
     '@/stores/userInfo': { useUserInfoStore },
     '@/config/wallpapers': { defaultWallpaper: '' },

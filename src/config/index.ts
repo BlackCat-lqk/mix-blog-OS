@@ -13,8 +13,15 @@ import booksIcon from '@/assets/icons/app/books.webp'
 import tvIcon from '@/assets/icons/app/TV.webp'
 import controlPanelIcon from '@/assets/icons/app/adminUser.webp'
 import languageIcon from '@/assets/icons/app/language.svg'
+import toolsIcon from '@/assets/icons/app/tools.svg'
 
 const appConfig: AppItem[] = [
+  {
+    zhName: 'xTools',
+    enName: 'xTools',
+    icon: toolsIcon,
+    component: markRaw(defineAsyncComponent(() => import('@/views/XTools/IndexView.vue'))),
+  },
   {
     zhName: '控制面板',
     enName: 'ControlPanel',

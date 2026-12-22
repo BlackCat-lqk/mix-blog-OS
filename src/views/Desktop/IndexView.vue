@@ -16,7 +16,7 @@
       :inert="applicationsOpen"
     >
       <header class="desktop-intro">
-        <span class="desktop-intro__brand">MIX <b>OS</b></span>
+        <BrandLogo class="desktop-intro__brand" />
         <h1>日常，也有无限可能。</h1>
         <p>音乐、阅读与灵感，在这里相遇。</p>
       </header>
@@ -77,6 +77,7 @@
 <script setup lang="ts">
 import { ref, watch, computed, defineAsyncComponent, onMounted, onUnmounted, provide } from 'vue'
 import appConfig from '@/config/index'
+import BrandLogo from '@/components/BrandLogo.vue'
 import type { AppItem, SettingsNavigation } from '@/tsInterface/index'
 import { useWallpaperStore } from '@/stores/wallpaper'
 import { initializeDesktopCompanion } from '@/utils/desktopCompanion'
@@ -299,12 +300,8 @@ watch(
   text-shadow: 0 2px 12px #0009;
 }
 .desktop-intro__brand {
-  font-size: 12px;
-  letter-spacing: 0.24em;
-}
-.desktop-intro__brand b {
-  font-weight: 400;
-  opacity: 0.7;
+  width: 110px;
+  margin-left: auto;
 }
 .desktop-intro h1 {
   margin-top: 12px;

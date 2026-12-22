@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { AppWindowProps, ContentResource } from '@/tsInterface/index'
 import OsWindow from '@/components/OsWindow/index.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { useUserInfoStore } from '@/stores/userInfo'
 import UsersView from './components/UsersView.vue'
 import ContentManager from './components/ContentManager.vue'
@@ -79,16 +80,7 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
   >
     <div class="panel-shell">
       <aside class="panel-sidebar" aria-label="管理工作区">
-        <div class="panel-brand">
-          <span class="panel-brand__icon" aria-hidden="true"
-            ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="3" y="3" width="7" height="7" rx="2" />
-              <rect x="14" y="3" width="7" height="7" rx="2" />
-              <rect x="3" y="14" width="7" height="7" rx="2" />
-              <rect x="14" y="14" width="7" height="7" rx="2" /></svg
-          ></span>
-          <div><strong>MIX OS</strong><span>管理工作区</span></div>
-        </div>
+        <div class="panel-brand"><BrandLogo /><span>管理工作区</span></div>
         <nav class="panel-navigation" aria-label="控制面板导航">
           <div v-for="group in groups" :key="group.label" class="panel-nav-group">
             <p>{{ group.label }}</p>

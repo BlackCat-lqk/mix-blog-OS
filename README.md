@@ -174,6 +174,27 @@
 
 运行 `npm run test:users` 验证用户管理，`npm run test:content` 验证内容 API、请求竞态、表单上传校验、失败保留和分页回退，`npm run test:music` 验证本地/在线队列和歌词，`npm run test:registration` 验证邮箱验证码、倒计时、取消和注册提交。
 
+## xTools 工具箱
+
+桌面和应用总览中可直接打开 **xTools**，无需登录。首页支持按名称、用途或格式搜索工具，列出收藏与常用工具；点击星标收藏，常用工具按打开次数排序。收藏与使用记录保存在当前浏览器，不同步到其他设备，也不保存所选文件。
+
+首个模块「文件格式转换」支持：
+
+- **图片**：PNG、JPEG、WebP 互转，保持原始尺寸，可调 JPEG / WebP 质量。JPEG 的透明区域填充白色；动态图片只转换首帧。单文件最大 20 MB、3200 万像素，单边最大 16384 像素。
+- **数据与文本**：UTF-8 的 JSON、CSV、TXT 互转，单文件最大 5 MB。JSON 转 CSV 要求非空的普通对象数组，不支持嵌套对象或数组；CSV 首行是非空且不重复的列名，转 JSON 时保留字符串值；TXT 转 JSON 保存全文字符串，转 CSV 按行生成 `text` 列；JSON 转 TXT 输出易读文本，CSV 转 TXT 保留表格文本。
+
+选择或拖入文件后设置输出格式，点击「开始转换」，完成后下载。全部转换在浏览器本地完成，无需后端代理或上传；文件损坏、编码错误、格式不支持及数据结构不适用时会显示具体原因。
+
+模块目录与搜索元数据位于 `src/views/XTools/catalog.ts`，工具组件在 `src/views/XTools/IndexView.vue` 的 `modules` 中按需注册。后续增加模块时，添加目录项与对应组件入口即可复用搜索、收藏和常用工具功能。
+
+运行 `npm run test:xtools` 验证转换规则与工具偏好；运行 `npm run test:xtools-ui` 验证桌面启动、搜索、收藏持久化、真实图片编码、文本转换和明暗 / 窄屏布局。UI 检查需要本机 Chrome，也可通过 `CHROME_PATH` 指定路径，截图写入 `artifacts/glass/xtools/`。
+
+## 品牌 Logo 与标签页图标
+
+站点品牌资源位于 `src/assets/logo/`。桌面、登录 / 注册弹窗、独立登录页与控制面板共用 `src/components/BrandLogo.vue`，根据当前主题选择 `logo-light.png` 或 `logo-dark.png`，保持原图比例。
+
+`favicon.png` 是标签页图标源文件。更新它后运行 `npm run favicon:generate`，会生成包含 16 / 32 / 48 / 64 / 128 / 256 像素图层的 `public/favicon.ico`；原图按比例缩放并以透明边距补成正方形。入口 `index.html` 引用此 ICO，后续替换图标时同步更新链接的版本参数以避免旧缓存。运行 `npm run test:branding-ui` 可检查 Logo、主题切换和 ICO 解码。
+
 ## 页面路由
 
 根组件 `src/App.vue` 只渲染路由出口，桌面位于 `src/views/Desktop/IndexView.vue`。桌面、独立登录页和错误页均通过路由动态导入。错误页共用 `src/views/Error/IndexView.vue`，按路由传入的状态码显示内容。
@@ -202,15 +223,31 @@ npm run dev
 
 个性化设置中「浏览照片」下方可启用必应在线壁纸，读取 `images[0].url` 并拼接 `https://www.bing.com` 作为桌面背景。开关状态会保存，刷新后重新获取今日壁纸；关闭开关恢复原壁纸，手动选择或上传图片会关闭必应壁纸。请求失败时保留当前背景，可点击「重试」。
 
-必应的 JSON 接口不允许浏览器跨域读取，Vite 开发与预览服务通过 `/bing/HPImageArchive.aspx` 代理请求。生产部署也需要配置此代理，例如 nginx：
+必应的 JSON 接口不允许浏览器跨域读取，Vite 开发与预览服务通过 `/bing/HPImageArchive.aspx` 代理请求。**Vite 代理不会打包到 `dist`，生产服务器必须单独配置代理。** 若线上该请求返回 `200 text/html`，内容以 `<!doctype html>` 开头，说明接口没有命中代理，而是返回了前端首页；重新构建前端无法修复此服务器配置问题。
+
+使用 Nginx 时，将 [必应壁纸代理配置](docs/nginx/bing-wallpaper.conf) 中的 `location` 放到实际提供前端页面的 HTTPS `server` 块内，与 `location /` 同级；也可以将该文件复制到服务器，再在此 `server` 块内使用绝对路径 `include`。核心配置如下：
 
 ```nginx
 location = /bing/HPImageArchive.aspx {
     proxy_pass https://www.bing.com/HPImageArchive.aspx;
     proxy_set_header Host www.bing.com;
     proxy_ssl_server_name on;
+    proxy_ssl_name www.bing.com;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 10s;
+    proxy_intercept_errors off;
 }
 ```
+
+精确匹配的 `location = /bing/HPImageArchive.aspx` 会优先于前端的 `location / { try_files $uri $uri/ /index.html; }`，查询参数会原样转发。不要将其放入后端 API 的 `server`、HTTP 跳转块或其他 `location` 内，也不要直接将前端请求改为跨域的必应地址。
+
+修改后先运行 `nginx -t`，通过后运行 `nginx -s reload`，再检查公开地址（替换为实际域名）：
+
+```sh
+curl -i 'https://mixblog.cn/bing/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN'
+```
+
+预期返回 `200`、`Content-Type: application/json` 和包含 `images[0].url` 的 JSON。仍返回 HTML 时检查域名实际命中的 Nginx `server`，若前方有 CDN，也需确认其将该路径转发到源站并清除该 URL 已缓存的 HTML；返回 `502` / `504` 时检查服务器到 `www.bing.com:443` 的 DNS 与网络连通性。配置生效后，在个性化设置中点击「重试」即可，无需重新打包前端。
 
 ## 检查与构建
 

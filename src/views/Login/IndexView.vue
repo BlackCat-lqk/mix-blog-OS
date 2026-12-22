@@ -36,29 +36,7 @@
         <div class="login-card" :class="{ 'login-card--register': isRegister }">
           <aside class="auth-story" aria-label="MIX OS 简介">
             <div class="auth-brand">
-              <span class="auth-brand__mark" aria-hidden="true"
-                ><svg viewBox="0 0 24 24" fill="none">
-                  <rect x="3" y="3" width="7" height="7" rx="2" fill="currentColor" />
-                  <rect
-                    x="14"
-                    y="3"
-                    width="7"
-                    height="7"
-                    rx="2"
-                    fill="currentColor"
-                    opacity=".55"
-                  />
-                  <rect
-                    x="3"
-                    y="14"
-                    width="7"
-                    height="7"
-                    rx="2"
-                    fill="currentColor"
-                    opacity=".55"
-                  />
-                  <rect x="14" y="14" width="7" height="7" rx="2" fill="currentColor" /></svg></span
-              ><span>MIX <b>OS</b></span>
+              <BrandLogo />
             </div>
             <div class="auth-story__copy">
               <p class="auth-story__eyebrow">A LITTLE SPACE, ALL YOURS.</p>
@@ -132,9 +110,7 @@
             </footer>
           </aside>
           <div class="login-card__body">
-            <div class="auth-form-brand">
-              <span aria-hidden="true">M</span>MIX OS <small>账户</small>
-            </div>
+            <div class="auth-form-brand"><BrandLogo /><small>账户</small></div>
             <header class="auth-heading" v-reveal="isRegister">
               <p>{{ isRegister ? 'YOUR STORY STARTS HERE' : 'GOOD TO SEE YOU AGAIN' }}</p>
               <h2 :id="titleId" class="login-card__title">
@@ -326,6 +302,7 @@ import { computed, nextTick, onBeforeUnmount, ref, reactive, useId, watch } from
 import { useUserInfoStore } from '@/stores/userInfo.ts'
 import { loginUserApi, registerUserApi } from '@/server/user.ts'
 import LoginInput from './components/LoginInput.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { useEmailVerification } from '@/composables/useEmailVerification'
 import {
   validateEmail,

@@ -233,6 +233,7 @@ test('注册表单必须填写邮箱验证码，错误时保留输入，成功�
     '@/utils/validation': validation,
   }
   for (const name of [
+    '@/components/BrandLogo.vue',
     '@/assets/icons/logo-light.svg',
     '@/assets/icons/user.png',
     '@/assets/icons/password.png',
