@@ -448,6 +448,8 @@ tbody tr:hover {
 }
 .user-dialog,
 .manager-dialog {
+  // Native dialogs are in the top layer, outside the window's blurred backdrop.
+  --panel-surface: var(--material-popover);
   position: fixed;
   inset: 0;
   width: min(540px, calc(100vw - 32px));
@@ -459,13 +461,14 @@ tbody tr:hover {
   border-radius: 18px;
   color: var(--panel-ink);
   background: var(--panel-surface);
-  box-shadow: 0 24px 80px #0a122e40;
+  box-shadow: var(--material-highlight), var(--material-shadow);
+  -webkit-backdrop-filter: var(--material-filter);
+  backdrop-filter: var(--material-filter);
   font-size: 13px;
 }
 .user-dialog::backdrop,
 .manager-dialog::backdrop {
   background: #0d162e7a;
-  backdrop-filter: blur(4px);
 }
 .user-dialog__header,
 .manager-dialog header {

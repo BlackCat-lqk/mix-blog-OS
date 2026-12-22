@@ -105,6 +105,7 @@ const night = computed(() => forecast.value && !forecast.value.current.isDay)
 
 <style scoped lang="scss">
 .desktop-weather {
+  --weather-widget-tint: #184b78;
   position: absolute;
   top: clamp(180px, 25vh, 240px);
   right: clamp(24px, 5vw, 80px);
@@ -113,11 +114,19 @@ const night = computed(() => forecast.value && !forecast.value.current.isDay)
   border-radius: 22px;
   overflow: hidden;
   color: #fff;
-  background: linear-gradient(135deg, #285d8ff5, #153f6af5);
-  box-shadow: 0 12px 40px #09172d33;
+  background: color-mix(
+    in srgb,
+    var(--weather-widget-tint) var(--material-artwork-opacity),
+    transparent
+  );
+  -webkit-backdrop-filter: var(--material-filter);
+  backdrop-filter: var(--material-filter);
+  box-shadow:
+    var(--material-highlight),
+    0 12px 40px #09172d33;
   font-variant-numeric: tabular-nums;
   &--night {
-    background: linear-gradient(135deg, #303959f7, #17223ff7);
+    --weather-widget-tint: #222e4d;
   }
   button {
     border: 0;

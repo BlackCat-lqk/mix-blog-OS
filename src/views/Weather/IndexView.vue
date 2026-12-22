@@ -489,10 +489,6 @@ const hasQuery = computed(() => query.value.trim().length >= 2)
     background: transparent;
     border-radius: 0;
   }
-  :deep(.os-window__content)::before,
-  :deep(.os-window__content)::after {
-    display: none;
-  }
 }
 .weather-app {
   flex: 1;
@@ -857,7 +853,8 @@ a:focus-visible,
   box-shadow:
     inset 0 1px 0 #ffffff05,
     0 4px 16px #12304c06;
-  backdrop-filter: blur(16px);
+  // The sky is already diffuse. Avoid a separate GPU backdrop for every forecast card.
+  box-shadow: var(--material-highlight);
 }
 .glass-card h2 {
   display: flex;

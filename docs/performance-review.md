@@ -73,3 +73,9 @@ npm run perf:desktop -- http://127.0.0.1:5189/
 命令生成 `artifacts/lighthouse/report.report.html` 和 `report.report.json`。本次原始生产基线保存为 `baseline-production.json`，前两次优化测量为 `optimized-production.report.json`、`optimized-repeat-2.json`；报告目录由 Git 忽略。不要用开发服务器的分数替代生产复测结果。
 
 更换图片源文件后运行 `npm run images:optimize`，然后重新构建。性能 CLI 不自动启动服务器；已在运行的预览可直接复用。
+
+## 玻璃材质回归
+
+统一全站磨砂玻璃后，用上述相同生产预览与桌面预设复测：Performance **97**，Accessibility / Best Practices / SEO 均为 **100**；FCP 与 LCP 均为 0.4s，Speed Index 0.7s，TBT 150ms，CLS 0.004。这是桌面首屏测量，不代表所有设备、多窗口拖动与滚动的帧率。
+
+窗口只建立一层背景模糊，内部卡片通过半透明填充共享材质；独立浮层与 Dock 使用自己的模糊层。应用总览只处理静态壁纸，避免重复模糊运行中的应用。`npm run test:glass-ui` 另外验证七个应用明暗主题、窄屏、窗口操作以及减少透明度和增强对比度回退。

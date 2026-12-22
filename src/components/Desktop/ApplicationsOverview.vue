@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
     inset: -24px;
     z-index: -1;
     background: #1e1e1e var(--desktop-wallpaper, none) center / cover no-repeat;
-    filter: blur(20px) brightness(0.5);
+    filter: var(--material-artwork-filter);
     pointer-events: none;
   }
 

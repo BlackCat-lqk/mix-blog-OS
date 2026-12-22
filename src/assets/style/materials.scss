@@ -1,0 +1,79 @@
+// One backdrop per window. Inner panels share its blurred image through tinted fills;
+// adding another filter to every card would multiply compositing work while scrolling.
+:root {
+  --material-window: rgb(244 247 253 / 68%);
+  --material-content: rgb(255 255 255 / 20%);
+  --material-sidebar: rgb(235 240 249 / 16%);
+  --material-card: rgb(255 255 255 / 46%);
+  --material-control: rgb(255 255 255 / 68%);
+  --material-popover: rgb(250 252 255 / 90%);
+  --material-stroke: rgb(104 125 155 / 20%);
+  --material-rim: rgb(255 255 255 / 82%);
+  --material-highlight:
+    inset 0 1px 0 rgb(255 255 255 / 92%), inset 0 0 0 1px rgb(255 255 255 / 24%);
+  --material-sheen: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 22%),
+    transparent 42%,
+    rgb(255 255 255 / 5%)
+  );
+  --material-shadow: 0 32px 88px rgb(17 30 56 / 24%), 0 8px 24px rgb(17 30 56 / 10%);
+  --material-filter: blur(30px) saturate(155%);
+  --material-modal-filter: blur(36px) saturate(125%);
+  --material-scrim: rgb(25 34 55 / 28%);
+  --material-artwork-opacity: 86%;
+  --material-artwork-filter: blur(20px) brightness(0.5);
+}
+
+[data-theme='dark'] {
+  --material-window: rgb(25 32 46 / 74%);
+  --material-content: rgb(31 40 56 / 22%);
+  --material-sidebar: rgb(17 24 37 / 16%);
+  --material-card: rgb(52 64 83 / 34%);
+  --material-control: rgb(50 62 82 / 76%);
+  --material-popover: rgb(29 38 54 / 92%);
+  --material-stroke: rgb(176 196 225 / 18%);
+  --material-rim: rgb(204 222 255 / 30%);
+  --material-highlight: inset 0 1px 0 rgb(225 236 255 / 24%), inset 0 0 0 1px rgb(225 236 255 / 6%);
+  --material-sheen: linear-gradient(
+    135deg,
+    rgb(221 235 255 / 9%),
+    transparent 42%,
+    rgb(221 235 255 / 2%)
+  );
+  --material-shadow: 0 32px 88px rgb(0 0 0 / 44%), 0 8px 24px rgb(0 0 0 / 24%);
+  --material-scrim: rgb(9 15 28 / 42%);
+}
+
+// Keep controls and reading contrast predictable when transparency isn't available
+// or the user requests a less visually busy interface. Semantic ink stays solid.
+@mixin opaque-materials {
+  --material-window: var(--app-window-background-color);
+  --material-content: var(--app-surface-soft);
+  --material-sidebar: var(--app-window-background-color);
+  --material-card: var(--app-surface);
+  --material-control: var(--app-input-bg);
+  --material-popover: var(--app-surface);
+  --material-stroke: var(--app-border);
+  --material-rim: var(--app-border);
+  --material-highlight: inset 0 0 0 transparent;
+  --material-sheen: none;
+  --material-filter: none;
+  --material-modal-filter: none;
+  --material-artwork-opacity: 100%;
+  --material-artwork-filter: brightness(0.4);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  [data-theme] {
+    @include opaque-materials;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root,
+  [data-theme] {
+    @include opaque-materials;
+  }
+}

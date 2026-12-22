@@ -26,6 +26,7 @@
     "images:optimize": "node scripts/optimize-images.mjs",
     "perf:desktop": "node scripts/run-lighthouse.mjs",
     "test:about-ui": "node scripts/verify-about-ui.mjs",
+    "test:glass-ui": "node scripts/verify-glass-ui.mjs",
     "test": "node --test tests/*.test.mjs",
     "check": "run-s format:check lint type-check test build-only",
     "build:analyze": "vite build --mode analyze"

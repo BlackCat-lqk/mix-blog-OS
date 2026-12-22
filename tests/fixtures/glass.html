@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>玻璃材质 · 隔离视觉检查</title>
+    <style>
+      body.glass-fixture {
+        margin: 0;
+        background: #6e84ae var(--wallpaper) center / cover fixed;
+      }
+      .glass-stage {
+        height: 100dvh;
+        padding: 56px 5vw 36px 100px;
+        box-sizing: border-box;
+      }
+      .glass-stage > .os-window {
+        position: relative !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        transform: none !important;
+      }
+      @media (max-width: 600px) {
+        .glass-stage {
+          padding: 12px 8px 12px 78px;
+        }
+      }
+    </style>
+  </head>
+  <body class="glass-fixture">
+    <div id="app"></div>
+    <script type="module">
+      // Synthetic GET responses only: never read a real session or mutate backend data.
+      import { createApp, h, ref, defineAsyncComponent } from 'vue'
+      import { createPinia } from 'pinia'
+      import DesktopSidebar from '/src/components/Desktop/DesktopSidebar.vue'
+      import Login from '/src/views/Login/IndexView.vue'
+      import AppSkeleton from '/src/components/AppSkeleton.vue'
+      import { publicStore } from '/src/stores/public.ts'
+      import { initializeTheme } from '/src/composables/useTheme.ts'
+      import request from '/src/utils/request.ts'
+      import { wallpapers } from '/src/config/wallpapers.ts'
+      import '/src/assets/style/index.scss'
+
+      const pages = import.meta.glob('/src/views/*/IndexView.vue')
+      const params = new URLSearchParams(location.search)
+      const name = params.get('app') || 'Setting'
+      const Component = defineAsyncComponent(pages[`/src/views/${name}/IndexView.vue`])
+      document.documentElement.style.setProperty('--wallpaper', `url("${wallpapers[4].full}")`)
+      request.interceptors.request.clear()
+      request.defaults.adapter = async (config) => {
+        if (config.method !== 'get') throw new Error('预览禁止修改数据')
+        return {
+          config,
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          data: {
+            data: { code: 200, message: '隔离测试数据', data: { list: [], total: 0 } },
+          },
+        }
+      }
+      const pinia = createPinia()
+      const showLogin = ref(params.has('login'))
+      const minimized = ref(false)
+      const app = createApp({
+        render() {
+          return [
+            h(DesktopSidebar, {
+              apps: [],
+              applicationsOpen: false,
+              onPersonalize: () => {
+                showLogin.value = true
+              },
+            }),
+            h('main', { class: 'glass-stage' }, [
+              h(Component, {
+                minimized: minimized.value,
+                'onUpdate:minimized': (value) => {
+                  minimized.value = value
+                },
+              }),
+            ]),
+            h(Login, {
+              visible: showLogin.value,
+              onClose: () => {
+                showLogin.value = false
+              },
+            }),
+          ]
+        },
+      })
+      app.use(pinia)
+      app.component('AppSkeleton', AppSkeleton)
+      app.directive('reveal', {})
+      app.directive('dialog-motion', {})
+      publicStore(pinia).switchTheme(params.get('theme') === 'dark' ? 'dark' : 'light')
+      app.onUnmount(initializeTheme())
+      app.mount('#app')
+    </script>
+  </body>
+</html>

@@ -33,6 +33,9 @@ const selected = defineModel<string>({ required: true })
 .window-sidebar {
   display: flex;
   flex: 0 0 176px;
+  background: var(--material-sidebar);
+  border: 1px solid var(--material-stroke);
+  border-radius: 12px;
   flex-direction: column;
   min-height: 0;
 

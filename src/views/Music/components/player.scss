@@ -303,7 +303,7 @@ input[type='range']::-webkit-slider-thumb {
   appearance: none;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--music-bg);
+  border: 2px solid var(--app-surface);
   border-radius: 50%;
   background: var(--music-accent);
   box-shadow: 0 1px 3px #0002;
@@ -311,7 +311,7 @@ input[type='range']::-webkit-slider-thumb {
 input[type='range']::-moz-range-thumb {
   width: 9px;
   height: 9px;
-  border: 2px solid var(--music-bg);
+  border: 2px solid var(--app-surface);
   border-radius: 50%;
   background: var(--music-accent);
 }

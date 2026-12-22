@@ -1,19 +1,19 @@
 .control-panel-window {
-  --panel-bg: #f6f7fb;
-  --panel-surface: #fff;
+  --panel-bg: var(--material-content);
+  --panel-surface: var(--material-card);
   --panel-ink: #25314b;
-  --panel-muted: #67738b;
-  --panel-border: #e3e7f0;
+  --panel-muted: var(--app-text-secondary);
+  --panel-border: var(--material-stroke);
   --panel-accent: #4e61d1;
   --panel-on-accent: #fff;
   --panel-selected: #edf0fe;
   --panel-hover: #f7f8fd;
-  --panel-input: #fff;
+  --panel-input: var(--material-control);
   --panel-success: #21754e;
   --panel-success-bg: #eaf6ef;
   --panel-danger: #b8394b;
   --panel-danger-bg: #fcedef;
-  background: var(--panel-surface);
+  background: var(--material-sheen), var(--material-window);
   :deep(.os-window__btn img) {
     filter: var(--panel-window-icon, none);
   }
@@ -22,7 +22,7 @@
   }
   :deep(.os-window__titlebar) {
     color: var(--panel-ink);
-    background: var(--panel-surface);
+    background: transparent;
     border-bottom: 1px solid var(--panel-border);
   }
   :deep(.os-window__body) {
@@ -32,10 +32,6 @@
   :deep(.os-window__content) {
     border-radius: 0;
     background: var(--panel-bg);
-  }
-  :deep(.os-window__content)::before,
-  :deep(.os-window__content)::after {
-    display: none;
   }
 }
 @media (pointer: coarse) {
@@ -59,7 +55,7 @@
   min-height: 0;
   padding: 18px 12px 12px;
   border-right: 1px solid var(--panel-border);
-  background: var(--panel-surface);
+  background: var(--material-sidebar);
 }
 .panel-brand {
   display: flex;
@@ -291,16 +287,16 @@ select:focus-visible {
   }
 }
 :global([data-theme='dark'] .control-panel-window) {
-  --panel-bg: #171e2c;
-  --panel-surface: #1e2739;
+  --panel-bg: var(--material-content);
+  --panel-surface: var(--material-card);
   --panel-ink: #e8eefb;
-  --panel-muted: #a6b3ce;
-  --panel-border: #343f56;
+  --panel-muted: var(--app-text-secondary);
+  --panel-border: var(--material-stroke);
   --panel-accent: #acbaff;
   --panel-on-accent: #1b2745;
   --panel-selected: #2c385c;
   --panel-hover: #26324a;
-  --panel-input: #222d42;
+  --panel-input: var(--material-control);
   --panel-success: #8ddbb1;
   --panel-success-bg: #203d35;
   --panel-danger: #ffabb6;

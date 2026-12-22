@@ -519,10 +519,10 @@ async function importBook(event: Event) {
 
 <style scoped lang="scss">
 .books-window {
-  background: #f3f0eb;
+  background: var(--material-sheen), var(--material-window);
   :deep(.os-window__titlebar) {
-    color: #534a41;
-    background: #f3f0eb;
+    color: var(--app-text);
+    background: transparent;
   }
   :deep(.os-window__btn img) {
     filter: brightness(0);
@@ -535,17 +535,13 @@ async function importBook(event: Event) {
     background: transparent;
     border-radius: 0;
   }
-  :deep(.os-window__content)::before,
-  :deep(.os-window__content)::after {
-    display: none;
-  }
 }
 .books-app {
   --books-paper: #fffefa;
-  --books-sidebar: #f0ede7;
+  --books-sidebar: var(--material-sidebar);
   --books-ink: #302c27;
-  --books-muted: #746b60;
-  --books-line: #e8e3db;
+  --books-muted: var(--app-text-secondary);
+  --books-line: var(--material-stroke);
   --books-accent: #b55b31;
   --books-selected: #e8dfd2;
   position: relative;
@@ -554,7 +550,7 @@ async function importBook(event: Event) {
   flex-direction: column;
   min-height: 0;
   color: var(--books-ink);
-  background: var(--books-paper);
+  background: var(--material-content);
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   container: books / inline-size;
@@ -1312,19 +1308,19 @@ a:focus-visible {
 }
 :global([data-theme='dark'] .books-app) {
   --books-paper: #25231f;
-  --books-sidebar: #2e2b26;
+  --books-sidebar: var(--material-sidebar);
   --books-ink: #ebe3d6;
-  --books-muted: #a69c8e;
+  --books-muted: var(--app-text-secondary);
   --books-line: #403b33;
   --books-accent: #df9c6b;
   --books-selected: #51402e;
 }
 :global([data-theme='dark'] .books-window) {
-  background: #2e2b26;
+  background: var(--material-sheen), var(--material-window);
 }
 :global([data-theme='dark'] .books-window .os-window__titlebar) {
   color: #e2d8c7;
-  background: #2e2b26;
+  background: transparent;
 }
 :global([data-theme='dark'] .books-window .os-window__btn img) {
   filter: brightness(0) invert(1);

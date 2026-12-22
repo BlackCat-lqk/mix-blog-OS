@@ -5,8 +5,10 @@
   border: 1px solid var(--app-border, #ddd);
   border-radius: 16px;
   color: var(--app-text, #222);
-  background: var(--app-surface, #fff);
-  box-shadow: 0 20px 80px #0003;
+  background: var(--material-popover, var(--app-surface, #fff));
+  box-shadow: var(--material-highlight), var(--material-shadow);
+  -webkit-backdrop-filter: var(--material-filter);
+  backdrop-filter: var(--material-filter);
 
   &::backdrop {
     background: #0006;

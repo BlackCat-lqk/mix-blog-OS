@@ -100,12 +100,8 @@ watch(
 
 <style scoped lang="scss">
 .settings-window :deep(.os-window__content) {
-  background: var(--app-window-background-color);
+  background: transparent;
   color: var(--app-window-color);
-}
-.settings-window :deep(.os-window__content)::before,
-.settings-window :deep(.os-window__content)::after {
-  display: none;
 }
 .setting-content {
   flex: 1;

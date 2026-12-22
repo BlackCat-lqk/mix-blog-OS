@@ -14,6 +14,7 @@ dist-ssr
 coverage
 artifacts/lighthouse/
 artifacts/about/
+artifacts/glass/
 *.local
 .env
 .env.*

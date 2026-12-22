@@ -4,11 +4,7 @@
 }
 .about-window :deep(.os-window__content) {
   border-radius: 0;
-  background: var(--app-surface);
-  &::before,
-  &::after {
-    display: none;
-  }
+  background: transparent;
 }
 .about-view {
   display: flex;
@@ -17,7 +13,7 @@
   min-height: 0;
   container: about / inline-size;
   color: var(--app-text);
-  background: var(--app-surface);
+  background: var(--material-content);
 }
 .about-scroll {
   flex: 1;
@@ -154,7 +150,7 @@
   min-width: 0;
   overflow: hidden;
   border-radius: 18px;
-  background: var(--app-surface-soft);
+  background: var(--material-card);
   aspect-ratio: 4 / 3;
   img {
     width: 100%;
@@ -248,7 +244,7 @@
   padding: 22px 24px;
   margin-top: 28px;
   border-radius: 12px;
-  background: var(--app-surface-soft);
+  background: var(--material-card);
   h2 {
     font-size: 13px;
     font-weight: 550;
@@ -297,7 +293,7 @@
   overflow: hidden;
   border-radius: 12px;
   aspect-ratio: 16 / 10;
-  background: var(--app-surface-soft);
+  background: var(--material-card);
   img {
     width: 100%;
     height: 100%;
@@ -367,7 +363,7 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--app-accent) 18%, var(--app-border));
   border-radius: 16px;
-  background: color-mix(in srgb, var(--app-selected) 45%, var(--app-surface));
+  background: color-mix(in srgb, var(--app-selected) 30%, var(--material-card));
   h2 {
     margin-top: 12px;
     font-size: 24px;
@@ -451,7 +447,7 @@
   gap: 20px;
   padding: 20px 24px;
   color: var(--app-danger);
-  background: var(--app-surface-soft);
+  background: var(--material-card);
   font-size: 13px;
   p {
     margin-top: 6px;

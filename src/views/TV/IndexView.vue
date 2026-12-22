@@ -526,10 +526,6 @@ onUnmounted(() => localMovies.value.forEach((movie) => URL.revokeObjectURL(movie
     border-radius: 0;
     background: transparent;
   }
-  :deep(.os-window__content)::before,
-  :deep(.os-window__content)::after {
-    display: none;
-  }
 }
 .tv-app {
   display: flex;
@@ -879,7 +875,7 @@ button:disabled {
   background: #ffffff26;
   color: #fff;
   font-size: 22px;
-  backdrop-filter: blur(6px);
+  // Artwork stays sharp; this control shares the window's material layer.
 }
 .hero-watchlist[aria-pressed='true'] {
   font-size: 15px;

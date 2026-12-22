@@ -184,7 +184,7 @@ async function outLogin() {
   padding: 20px;
   border: 1px solid var(--app-border);
   border-radius: 12px;
-  background: var(--app-surface);
+  background: var(--material-card);
 }
 .account-profile > img {
   flex-shrink: 0;
@@ -208,7 +208,7 @@ button {
   border: 1px solid var(--app-border);
   border-radius: 8px;
   color: var(--app-text);
-  background: var(--app-surface);
+  background: var(--material-card);
   font-size: 13px;
 }
 .signout {
@@ -223,7 +223,7 @@ button:disabled {
   padding: 24px;
   border: 1px solid var(--app-border);
   border-radius: 12px;
-  background: var(--app-surface);
+  background: var(--material-card);
 }
 .account-form h2 {
   font-size: 16px;
@@ -253,7 +253,7 @@ textarea {
   border: 1px solid var(--app-border);
   border-radius: 8px;
   color: var(--app-text);
-  background: var(--app-input-bg);
+  background: var(--material-control);
   font-size: 14px;
 }
 textarea {

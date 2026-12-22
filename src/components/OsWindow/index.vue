@@ -151,13 +151,14 @@ $text-color: var(--app-window-color);
   flex-direction: column;
   border-radius: var(--app-radius-lg);
   container: os-window / inline-size;
-  outline-color: rgba(11, 11, 12, 0.06);
+  outline-color: var(--material-rim);
   outline-style: solid;
   outline-width: 1px;
   outline-offset: 0px;
-  // border: 1px solid rgba(11,11,12,0.06);
-  background: var(--app-window-background-color);
-  box-shadow: var(--app-shadow);
+  background: var(--material-sheen), var(--material-window);
+  -webkit-backdrop-filter: var(--material-filter);
+  backdrop-filter: var(--material-filter);
+  box-shadow: var(--material-highlight), var(--material-shadow);
   overflow: hidden;
 
   &--dragging,
@@ -267,36 +268,9 @@ $text-color: var(--app-window-color);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--app-surface);
+  background: var(--material-content);
   color: var(--app-text);
   border-radius: 15px;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    z-index: 1;
-    height: 0;
-    pointer-events: none;
-    background: linear-gradient(var(--edge-direction), var(--app-window-edge), transparent);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    -webkit-mask-image: linear-gradient(var(--edge-direction), #000, transparent);
-    mask-image: linear-gradient(var(--edge-direction), #000, transparent);
-  }
-
-  &::before {
-    --edge-direction: to bottom;
-    top: 0;
-    border-radius: 15px 15px 0 0;
-  }
-
-  &::after {
-    --edge-direction: to top;
-    bottom: 0;
-    border-radius: 0 0 15px 15px;
-  }
 }
 
 @container os-window (max-width: 560px) {

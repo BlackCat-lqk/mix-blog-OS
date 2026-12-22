@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>关于页面 · 隔离联调夹具</title>
     <style>
-      body {
+      body.about-fixture {
         margin: 0;
         padding: 24px;
-        background: var(--app-surface-soft);
+        background: #6e84ae var(--wallpaper) center / cover fixed;
       }
       .fixture-stage {
         height: calc(100dvh - 48px);
@@ -38,7 +38,7 @@
       }
     </style>
   </head>
-  <body>
+  <body class="about-fixture">
     <div id="app"></div>
     <script type="module">
       // Only the isolated test server created by verify-about-ui.mjs accepts this token.
@@ -50,11 +50,13 @@
       import { useUserInfoStore } from '/src/stores/userInfo.ts'
       import { publicStore } from '/src/stores/public.ts'
       import { initializeTheme } from '/src/composables/useTheme.ts'
+      import { wallpapers } from '/src/config/wallpapers.ts'
       import aboutIcon from '/src/assets/icons/app/about.webp'
       import adminIcon from '/src/assets/icons/app/adminUser.webp'
       import '/src/assets/style/index.scss'
 
       const params = new URLSearchParams(location.search)
+      document.documentElement.style.setProperty('--wallpaper', `url("${wallpapers[4].full}")`)
       const mode = params.get('mode') || 'public'
       const pinia = createPinia()
       const app = createApp({

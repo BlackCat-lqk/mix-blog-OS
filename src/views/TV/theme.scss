@@ -1,7 +1,7 @@
 .tv-window {
-  background: var(--app-window-background-color);
+  background: var(--material-sheen), var(--material-window);
   :deep(.os-window__titlebar) {
-    background: var(--app-window-background-color);
+    background: transparent;
     color: var(--app-text);
   }
   :deep(.os-window__btn img) {
@@ -10,11 +10,11 @@
 }
 .tv-app {
   color: var(--app-text);
-  background: var(--app-surface-soft);
+  background: var(--material-content);
 }
 .tv-sidebar {
   border-color: var(--app-border);
-  background: var(--app-window-background-color);
+  background: var(--material-sidebar);
 }
 .tv-search {
   border-color: var(--app-border);

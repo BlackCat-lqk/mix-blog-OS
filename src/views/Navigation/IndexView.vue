@@ -186,6 +186,8 @@ onBeforeUnmount(() => controller?.abort())
   font-size: 12px;
 }
 .navigation-sidebar {
+  background: var(--material-sidebar);
+  border-radius: 12px;
   flex: 0 0 clamp(112px, 22%, 180px);
   min-width: 0;
   overflow-y: auto;
@@ -327,7 +329,8 @@ onBeforeUnmount(() => controller?.abort())
   border: 1px solid var(--app-border);
   border-radius: 12px;
   color: inherit;
-  background: var(--app-surface);
+  background: var(--material-card);
+  box-shadow: var(--material-highlight);
   text-decoration: none;
 
   &:hover {

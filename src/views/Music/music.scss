@@ -1,7 +1,7 @@
 .music-window {
-  background: var(--app-window-background-color);
+  background: var(--material-sheen), var(--material-window);
   :deep(.os-window__titlebar) {
-    background: var(--app-window-background-color);
+    background: transparent;
     color: var(--app-text);
   }
   :deep(.os-window__body) {
@@ -12,22 +12,18 @@
     border-radius: 0;
     background: transparent;
   }
-  :deep(.os-window__content)::before,
-  :deep(.os-window__content)::after {
-    display: none;
-  }
 }
 .music-app {
-  --music-bg: #fff;
-  --music-sidebar: #f7f6fb;
+  --music-bg: var(--material-content);
+  --music-sidebar: var(--material-sidebar);
   --music-ink: #2a2d43;
-  --music-muted: #727487;
-  --music-line: #e9e8f0;
+  --music-muted: var(--app-text-secondary);
+  --music-line: var(--material-stroke);
   --music-hover: #f5f3fa;
   --music-accent: #ad3b65;
   --music-on-accent: #fff;
   --music-selected: #f6eaf0;
-  --music-player: #fbf8fb;
+  --music-player: var(--material-card);
   display: flex;
   flex: 1;
   min-width: 0;
@@ -292,14 +288,14 @@
   }
 }
 :global([data-theme='dark'] .music-app) {
-  --music-bg: #1b202e;
-  --music-sidebar: #202636;
+  --music-bg: var(--material-content);
+  --music-sidebar: var(--material-sidebar);
   --music-ink: #eef0f8;
-  --music-muted: #aab2c8;
+  --music-muted: var(--app-text-secondary);
   --music-line: #343b50;
   --music-hover: #272d40;
   --music-accent: #f0a3c0;
   --music-on-accent: #351528;
   --music-selected: #432b40;
-  --music-player: #242333;
+  --music-player: var(--material-card);
 }

@@ -204,7 +204,7 @@ const onFileChange = (e: Event) => {
   overflow: hidden;
   border: 5px solid var(--app-border);
   border-radius: 14px;
-  background: var(--app-surface-soft);
+  background: var(--material-sidebar);
 }
 .index-personalozation--preview > img {
   width: 100%;
@@ -223,7 +223,7 @@ const onFileChange = (e: Event) => {
   padding: 16px;
   border: 1px solid var(--app-border);
   border-radius: 8px;
-  background: var(--app-surface);
+  background: var(--material-card);
   box-shadow: var(--app-shadow);
 }
 .line-box {
@@ -256,7 +256,7 @@ const onFileChange = (e: Event) => {
   padding: 20px;
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  background: var(--material-card);
   font-size: 14px;
 }
 .title {
@@ -279,7 +279,7 @@ const onFileChange = (e: Event) => {
   padding: 3px;
   border: 2px solid transparent;
   border-radius: 10px;
-  background: var(--app-surface-soft);
+  background: var(--material-sidebar);
   cursor: pointer;
 }
 .item img,

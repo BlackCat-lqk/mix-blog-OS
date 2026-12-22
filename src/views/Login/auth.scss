@@ -1,14 +1,14 @@
 .login-modal__overlay {
-  --auth-bg: #ffffff;
+  --auth-bg: var(--material-popover);
   --auth-ink: #202944;
-  --auth-muted: #657189;
+  --auth-muted: #526078;
   --auth-border: #dfe5f0;
-  --auth-input: #f8f9fd;
+  --auth-input: var(--material-control);
   --auth-accent: #465bd1;
   --auth-on-accent: #ffffff;
   --auth-story: #eef0fc;
   --auth-story-ink: #303b65;
-  --auth-story-muted: #667199;
+  --auth-story-muted: #526187;
   position: fixed;
   inset: 0;
   z-index: 1200;
@@ -16,8 +16,10 @@
   place-items: center;
   padding: 24px;
   overflow-y: auto;
-  background: #10182c85;
-  backdrop-filter: blur(10px);
+  // Blur the entire page behind the modal; the form itself stays sharp.
+  background: var(--material-scrim);
+  -webkit-backdrop-filter: var(--material-modal-filter);
+  backdrop-filter: var(--material-modal-filter);
   color: var(--auth-ink);
 }
 .login-modal__card-wrapper {
@@ -25,10 +27,10 @@
   width: min(920px, 100%);
   max-height: 100%;
   overflow: auto;
-  border: 1px solid color-mix(in srgb, var(--auth-border) 80%, transparent);
+  border: 1px solid var(--material-rim);
   border-radius: 26px;
-  background: var(--auth-bg);
-  box-shadow: 0 32px 100px #07132633;
+  background: var(--material-sheen), var(--auth-bg);
+  box-shadow: var(--material-highlight), var(--material-shadow);
 }
 .login-modal__close {
   position: absolute;
@@ -67,7 +69,7 @@
   min-width: 0;
   padding: 36px 34px 28px;
   overflow: hidden;
-  background: var(--auth-story);
+  background: color-mix(in srgb, var(--auth-story) 70%, transparent);
   color: var(--auth-story-ink);
 }
 .auth-brand {
@@ -547,11 +549,11 @@
   }
 }
 :global([data-theme='dark'] .login-modal__overlay) {
-  --auth-bg: #172131;
+  --auth-bg: var(--material-popover);
   --auth-ink: #eef2ff;
   --auth-muted: #adbbd2;
   --auth-border: #36425b;
-  --auth-input: #1d293c;
+  --auth-input: var(--material-control);
   --auth-accent: #a7b6ff;
   --auth-on-accent: #17213c;
   --auth-story: #1d2a45;

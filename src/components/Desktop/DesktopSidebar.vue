@@ -107,14 +107,16 @@ defineExpose({ getAppBounds })
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: var(--desktop-sidebar-width, 60px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid var(--material-rim);
   border-radius: 16px;
-  background: rgba(17, 26, 45, 0.5);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 4px 18px rgba(35, 24, 63, 0.12);
+  background: var(--material-sheen), var(--material-window);
+  backdrop-filter: var(--material-filter);
+  -webkit-backdrop-filter: var(--material-filter);
+  box-shadow:
+    var(--material-highlight),
+    0 8px 28px rgb(17 30 56 / 15%);
   overflow: hidden;
-  color: #fff;
+  color: var(--app-text);
   user-select: none;
 
   &__shortcuts,
@@ -123,11 +125,11 @@ defineExpose({ getAppBounds })
   }
 
   &__shortcuts {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    border-bottom: 1px solid var(--material-stroke);
   }
 
   &__utilities {
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 1px solid var(--material-stroke);
   }
 
   &__apps {
@@ -152,17 +154,17 @@ defineExpose({ getAppBounds })
     cursor: pointer;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.13);
+      background: var(--material-card);
     }
 
     &:focus-visible {
-      outline: 2px solid #fff;
+      outline: 2px solid var(--app-accent);
       outline-offset: -4px;
       border-radius: 6px;
     }
 
     &--active {
-      background: rgba(255, 255, 255, 0.16);
+      background: var(--app-selected);
 
       &::before {
         content: '';
@@ -191,7 +193,7 @@ defineExpose({ getAppBounds })
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--app-text-secondary);
   }
 
   &__initial {
