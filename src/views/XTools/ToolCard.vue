@@ -1,18 +1,41 @@
 <script setup lang="ts">
 import type { ToolDefinition } from './catalog'
 import ToolIcon from './ToolIcon.vue'
-defineProps<{ tool: ToolDefinition; favorite: boolean; compact?: boolean }>()
+defineProps<{ tool: ToolDefinition; favorite: boolean }>()
 defineEmits<{ open: []; favorite: [] }>()
 </script>
-
 <template>
-  <article class="tool-card" :class="{ 'tool-card--compact': compact }">
-    <button class="tool-card__open" type="button" @click="$emit('open')">
-      <span class="tool-card__icon"><ToolIcon :name="tool.icon" /></span>
-      <span class="tool-card__category">{{ tool.category }}</span>
+  <article class="tool-card">
+    <button class="tool-card__open" type="button" :title="tool.description" @click="$emit('open')">
+      <span class="tool-card__icon">
+        <svg v-if="tool.id === 'file-converter'" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <rect x="5" y="8" width="29" height="35" rx="7" fill="#237dff" />
+          <path
+            d="M13 34l7-8 5 5 4-4"
+            stroke="white"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle cx="25" cy="18" r="3" fill="#f8c746" />
+          <rect x="45" y="38" width="29" height="35" rx="7" fill="#8661ee" />
+          <path
+            d="M53 48h13m-13 7h13m-13 7h8"
+            stroke="white"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+          <path
+            d="M46 13c12 0 20 7 22 16m-7-5 7 6 5-8M33 67c-12 0-20-7-22-16m7 5-7-6-5 8"
+            stroke="#168bff"
+            stroke-width="4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <ToolIcon v-else :name="tool.icon" />
+      </span>
       <strong>{{ tool.name }}</strong>
-      <span class="tool-card__description">{{ tool.description }}</span>
-      <span class="tool-card__action">打开工具 <ToolIcon name="arrow" /></span>
     </button>
     <button
       class="tool-card__favorite"
@@ -22,133 +45,115 @@ defineEmits<{ open: []; favorite: [] }>()
       :title="favorite ? '取消收藏' : '收藏工具'"
       @click="$emit('favorite')"
     >
-      <ToolIcon name="star" />
+      <ToolIcon name="heart" />
     </button>
   </article>
 </template>
-
 <style scoped lang="scss">
 .tool-card {
   position: relative;
   min-width: 0;
   border: 1px solid var(--material-stroke);
-  border-radius: 16px;
-  background: var(--material-card);
+  border-top-color: var(--xtools-rim);
+  border-radius: 19px;
+  background: linear-gradient(
+    155deg,
+    var(--app-surface) 30%,
+    color-mix(in srgb, var(--app-surface) 84%, var(--app-selected))
+  );
+  box-shadow:
+    inset 0 1px 0 var(--xtools-rim),
+    inset 0 -3px 0 rgb(26 34 65 / 4%),
+    0 3px 5px rgb(22 29 58 / 5%),
+    0 12px 24px var(--xtools-elevation);
   overflow: hidden;
+  transition: box-shadow var(--app-motion-fast);
+}
+.tool-card:hover {
+  box-shadow:
+    inset 0 1px 0 var(--xtools-rim),
+    inset 0 -3px 0 rgb(26 34 65 / 4%),
+    0 5px 8px rgb(22 29 58 / 7%),
+    0 18px 34px var(--xtools-elevation);
 }
 .tool-card__open {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
   width: 100%;
-  height: 100%;
-  padding: 24px;
+  min-height: 170px;
+  padding: 24px 14px 20px;
   border: 0;
-  background: transparent;
   color: var(--app-text);
-  text-align: left;
+  background: transparent;
   cursor: pointer;
 }
-.tool-card__open:hover {
-  background: var(--app-hover);
-}
 .tool-card__open:focus-visible {
-  outline-offset: -3px;
+  outline-offset: -4px;
+}
+.tool-card__open:active {
+  background: var(--app-hover);
 }
 .tool-card__icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--app-selected);
+  width: 76px;
+  height: 76px;
   color: var(--app-accent);
+  filter: drop-shadow(0 6px 5px rgb(39 63 135 / 22%));
 }
 .tool-card__icon svg {
-  width: 26px;
-  height: 26px;
+  width: 76px;
+  height: 76px;
 }
-.tool-card__category,
-.tool-card__description {
-  color: var(--app-text-secondary);
-  font-size: 13px;
-  line-height: 1.6;
-}
-.tool-card__category {
-  margin-top: 6px;
-}
-strong {
-  font-size: 18px;
-}
-.tool-card__action {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  color: var(--app-accent);
-  font-size: 13px;
-  font-weight: 600;
-}
-.tool-card__action svg {
-  width: 16px;
-  height: 16px;
+.tool-card strong {
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 400;
+  text-align: center;
 }
 .tool-card__favorite {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 3px;
+  right: 3px;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 12px;
-  color: var(--app-text-secondary);
+  border-radius: 50%;
   background: transparent;
+  color: #9299a4;
   cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--app-motion-fast),
+    color var(--app-motion-fast);
 }
-.tool-card__favorite:hover {
-  background: var(--app-selected);
-}
+.tool-card:hover .tool-card__favorite,
+.tool-card:focus-within .tool-card__favorite,
 .tool-card__favorite[aria-pressed='true'] {
-  color: var(--app-warm);
-}
-.tool-card__favorite[aria-pressed='true'] svg {
-  fill: var(--app-warm-soft);
+  opacity: 1;
+  pointer-events: auto;
 }
 .tool-card__favorite svg {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
 }
-.tool-card--compact .tool-card__open {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  gap: 6px 12px;
-  min-height: 88px;
-  padding: 16px 60px 16px 16px;
+.tool-card__favorite[aria-pressed='true'] {
+  color: var(--xtools-heart, #e63b4a);
 }
-.tool-card--compact .tool-card__icon {
-  grid-row: 1 / 3;
-  width: 40px;
-  height: 40px;
-  align-self: center;
-  border-radius: 12px;
+.tool-card__favorite:hover {
+  background: var(--app-hover);
 }
-.tool-card--compact strong {
-  align-self: end;
-  font-size: 14px;
-}
-.tool-card--compact .tool-card__action {
-  margin: 0;
-  font-size: 12px;
-}
-.tool-card--compact .tool-card__category,
-.tool-card--compact .tool-card__description {
-  display: none;
-}
-.tool-card--compact .tool-card__favorite {
-  top: 22px;
-  right: 8px;
+@media (hover: none), (pointer: coarse) {
+  .tool-card__favorite {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 </style>

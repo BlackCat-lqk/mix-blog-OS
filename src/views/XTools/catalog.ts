@@ -3,6 +3,7 @@ export interface ToolDefinition {
   name: string
   description: string
   category: string
+  categories: string[]
   keywords: string[]
   icon: string
 }
@@ -14,6 +15,7 @@ export const tools: ToolDefinition[] = [
     name: '文件格式转换',
     description: '图片与数据文件，换个格式继续用。',
     category: '文件工具',
+    categories: ['文件类', '图像类', '文本类'],
     keywords: [
       '图片',
       'image',

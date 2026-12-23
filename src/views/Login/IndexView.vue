@@ -14,7 +14,6 @@
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
-        :aria-describedby="`${titleId}-description`"
       >
         <button
           class="login-modal__close"
@@ -34,92 +33,12 @@
           </svg>
         </button>
         <div class="login-card" :class="{ 'login-card--register': isRegister }">
-          <aside class="auth-story" aria-label="MIX OS 简介">
-            <div class="auth-brand">
-              <BrandLogo />
-            </div>
-            <div class="auth-story__copy">
-              <p class="auth-story__eyebrow">A LITTLE SPACE, ALL YOURS.</p>
-              <p class="auth-story__title">把喜欢的日常，<br />安放在这里。</p>
-              <p class="auth-story__description">
-                听一首歌，读几页书。<br />在自己的节奏里，发现生活的小美好。
-              </p>
-            </div>
-            <div class="auth-art" aria-hidden="true">
-              <div class="auth-art__halo"></div>
-              <div class="mini-desktop">
-                <div class="mini-desktop__bar">
-                  <span></span><span></span><span></span><i>MIX OS</i>
-                </div>
-                <div class="mini-desktop__screen">
-                  <div class="mini-desktop__orb"></div>
-                  <div class="mini-desktop__greeting">
-                    <span>MAKE ROOM FOR JOY</span><strong>今天，也要有好心情。</strong>
-                  </div>
-                  <div class="mini-dock">
-                    <span
-                      ><svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                      >
-                        <path d="M9 17V5l11-2v12M9 8l11-2" />
-                        <ellipse cx="6" cy="18" rx="3" ry="2.5" />
-                        <ellipse cx="17" cy="16" rx="3" ry="2.5" /></svg></span
-                    ><span
-                      ><svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                      >
-                        <path
-                          d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v15c-3-1-6-1-9 1-3-2-6-2-9-1Zm9 1v15"
-                        /></svg></span
-                    ><span
-                      ><svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                      >
-                        <rect x="3" y="3" width="18" height="18" rx="4" />
-                        <circle cx="8" cy="8" r="1.5" />
-                        <path d="m3 17 6-6 4 4 3-3 5 5" /></svg
-                    ></span>
-                  </div>
-                </div>
-              </div>
-              <div class="mini-note">
-                <span class="mini-note__icon"
-                  ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                    <path d="M4 14v-3a8 8 0 0 1 16 0v3M4 12H3v7h4v-7ZM20 12h1v7h-4v-7Z" /></svg
-                ></span>
-                <div><strong>留一点时间，给喜欢。</strong><span>Enjoy your everyday</span></div>
-                <span class="mini-note__waves"><i></i><i></i><i></i><i></i></span>
-              </div>
-              <div class="mini-spark">
-                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path d="M16 2c0 9-5 14-14 14 9 0 14 5 14 14 0-9 5-14 14-14C21 16 16 11 16 2Z" />
-                </svg>
-              </div>
-            </div>
-            <footer class="auth-story__footer">
-              <span class="auth-story__dot"></span>音乐 · 阅读 · 灵感 · 日常
-            </footer>
+          <aside class="auth-story" aria-hidden="true">
+            <LoginAnimation v-if="props.visible" />
           </aside>
           <div class="login-card__body">
-            <div class="auth-form-brand"><BrandLogo /><small>账户</small></div>
-            <header class="auth-heading" v-reveal="isRegister">
-              <p>{{ isRegister ? 'YOUR STORY STARTS HERE' : 'GOOD TO SEE YOU AGAIN' }}</p>
-              <h2 :id="titleId" class="login-card__title">
-                {{ isRegister ? '创建你的账号' : '欢迎回来' }}
-              </h2>
-              <span :id="`${titleId}-description`">{{
-                isRegister ? '从这里开始，遇见更多日常的可能。' : '使用邮箱和密码，回到你的桌面。'
-              }}</span>
-            </header>
+            <div class="auth-form-brand"><BrandLogo /></div>
+            <h2 :id="titleId" class="auth-sr-only">{{ isRegister ? '注册账号' : '登录' }}</h2>
             <form class="login-form" :aria-busy="loading" @submit.prevent="handleSubmit" novalidate>
               <LoginInput
                 v-model="form.email"
@@ -130,7 +49,7 @@
                 placeholder="you@example.com"
                 :error="errors.email"
                 :disabled="loading || sendingCode"
-                @blur="validateField('email')"
+                @blur="validateBlur('email')"
                 @update:model-value="revalidateField('email')"
               >
                 <template #icon
@@ -155,7 +74,7 @@
                   :maxlength="6"
                   :error="errors.verificationCode"
                   :disabled="loading"
-                  @blur="validateField('verificationCode')"
+                  @blur="validateBlur('verificationCode')"
                   @update:model-value="revalidateField('verificationCode')"
                 >
                   <template #icon
@@ -201,10 +120,9 @@
                 label="用户名"
                 autocomplete="username"
                 placeholder="起一个喜欢的名字"
-                hint="支持中文、英文和数字"
                 :error="errors.userName"
                 :disabled="loading"
-                @blur="validateField('userName')"
+                @blur="validateBlur('userName')"
                 @update:model-value="revalidateField('userName')"
               >
                 <template #icon
@@ -225,10 +143,9 @@
                 type="password"
                 :autocomplete="isRegister ? 'new-password' : 'current-password'"
                 :placeholder="isRegister ? '设置登录密码' : '请输入密码'"
-                :hint="isRegister ? '至少 4 位，支持英文、数字和半角特殊字符' : ''"
                 :error="errors.password"
                 :disabled="loading"
-                @blur="validateField('password')"
+                @blur="validateBlur('password')"
                 @update:model-value="revalidateField('password')"
               >
                 <template #icon
@@ -256,41 +173,19 @@
               <button type="submit" class="login-form__submit" :disabled="loading || sendingCode">
                 <span v-if="loading" class="auth-spinner" aria-hidden="true"></span
                 >{{ loading ? '正在提交…' : isRegister ? '创建账号' : '登录'
-                }}<svg
-                  v-if="!loading"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  aria-hidden="true"
-                >
-                  <path d="M4 12h16m-6-6 6 6-6 6" />
-                </svg>
+                }}
               </button>
             </form>
             <div class="login-register">
-              <span>{{ isRegister ? '已经有账号了？' : '还没有账号？' }}</span
-              ><button
+              <button
                 type="button"
                 class="login-form__register"
                 :disabled="loading || sendingCode"
                 @click.stop="switchMode"
               >
-                {{ isRegister ? '返回登录' : '创建账号' }}
+                {{ isRegister ? '返回登录' : '注册账号' }}
               </button>
             </div>
-            <p class="auth-form-note">
-              <svg
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.4"
-                aria-hidden="true"
-              >
-                <rect x="4" y="8" width="12" height="9" rx="2" />
-                <path d="M7 8V5a3 3 0 0 1 6 0v3" /></svg
-              >{{ isRegister ? '邮箱验证完成后，即可使用账号登录' : '你的日常，从这一刻继续' }}
-            </p>
           </div>
         </div>
       </section>
@@ -302,6 +197,7 @@ import { computed, nextTick, onBeforeUnmount, ref, reactive, useId, watch } from
 import { useUserInfoStore } from '@/stores/userInfo.ts'
 import { loginUserApi, registerUserApi } from '@/server/user.ts'
 import LoginInput from './components/LoginInput.vue'
+import LoginAnimation from './components/LoginAnimation.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import { useEmailVerification } from '@/composables/useEmailVerification'
 import {
@@ -361,6 +257,7 @@ onBeforeUnmount(restoreFocus)
 const isRegister = ref(false)
 const form = reactive({ email: '', userName: '', password: '', verificationCode: '' })
 const errors = reactive({ email: '', userName: '', password: '', verificationCode: '' })
+const edited = reactive({ email: false, userName: false, password: false, verificationCode: false })
 const {
   sending: sendingCode,
   remaining: codeRemaining,
@@ -392,7 +289,12 @@ const validateField = (field: FormField) => {
   errors[field] = validators[field](form[field])
   return !errors[field]
 }
+const validateBlur = (field: FormField) => {
+  // Autofocus alone is not an edit: background clicks must not show required errors.
+  if (edited[field] || errors[field]) validateField(field)
+}
 const revalidateField = (field: FormField) => {
+  edited[field] = true
   if (errors[field]) validateField(field)
   submitError.value = ''
   successMessage.value = ''
@@ -453,7 +355,10 @@ const handleSubmit = async () => {
 }
 
 const clearErrors = () => {
-  for (const field of Object.keys(errors) as FormField[]) errors[field] = ''
+  for (const field of Object.keys(errors) as FormField[]) {
+    errors[field] = ''
+    edited[field] = false
+  }
   submitError.value = ''
   successMessage.value = ''
 }

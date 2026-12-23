@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import NotFoundAnimation from './NotFoundAnimation.vue'
 import type { ErrorStatusCode } from '@/tsInterface/index'
 
 const props = defineProps<{ code: ErrorStatusCode }>()
 const router = useRouter()
+const route = useRoute()
 const pages = {
   403: {
     title: '暂无访问权限',
@@ -12,19 +14,26 @@ const pages = {
   },
   404: {
     title: '页面不存在',
-    description: '页面可能已经被移动或删除，也可以检查一下访问地址是否正确。',
+    description: '页面可能已移动或删除，回到桌面继续探索吧。',
   },
   500: { title: '服务暂时不可用', description: '服务遇到了一点问题，请稍后重试，或先返回桌面。' },
 }
 const page = computed(() => pages[props.code])
-const canGoBack = computed(() => Boolean(router.options.history.state.back))
+const canGoBack = computed(() => Boolean(route.fullPath && router.options.history.state.back))
 </script>
 
 <template>
-  <main class="error-page" aria-labelledby="error-title">
+  <main
+    class="error-page"
+    :class="{ 'error-page--not-found': code === 404 }"
+    aria-labelledby="error-title"
+  >
     <section class="error-page__card">
-      <p class="error-page__code">{{ code }}</p>
-      <h1 id="error-title">{{ page.title }}</h1>
+      <NotFoundAnimation v-if="code === 404" />
+      <p v-else class="error-page__code">{{ code }}</p>
+      <h1 id="error-title">
+        <span v-if="code === 404" class="error-page__sr-only">404 · </span>{{ page.title }}
+      </h1>
       <p class="error-page__description">{{ page.description }}</p>
       <nav class="error-page__actions" aria-label="页面导航">
         <RouterLink class="error-page__home" :to="{ name: 'home' }" replace>返回桌面</RouterLink>
@@ -46,10 +55,6 @@ const canGoBack = computed(() => Boolean(router.options.history.state.back))
   &__card {
     width: min(540px, 100%);
     padding: 48px 28px;
-    border: 1px solid var(--app-border);
-    border-radius: 24px;
-    background: var(--app-surface);
-    box-shadow: 0 16px 48px rgba(71, 51, 111, 0.06);
     text-align: center;
   }
 
@@ -86,7 +91,7 @@ const canGoBack = computed(() => Boolean(router.options.history.state.back))
   button {
     padding: 10px 20px;
     border: 1px solid var(--app-border);
-    border-radius: 10px;
+    border-radius: 5px;
     background: var(--app-surface);
     color: var(--app-text-secondary);
     font: inherit;
@@ -109,6 +114,43 @@ const canGoBack = computed(() => Boolean(router.options.history.state.back))
     &:hover {
       filter: brightness(0.92);
     }
+  }
+}
+
+.error-page--not-found .error-page__card {
+  width: min(720px, 100%);
+  padding: 24px 32px 36px;
+}
+.error-page--not-found h1 {
+  margin-top: 12px;
+}
+.error-page--not-found .error-page__description {
+  margin-top: 12px;
+}
+.error-page--not-found .error-page__actions {
+  margin-top: 24px;
+}
+.error-page a,
+.error-page button {
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.error-page__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .error-page {
+    padding: 24px 16px;
+  }
+  .error-page--not-found .error-page__card {
+    padding: 18px 18px 28px;
   }
 }
 </style>

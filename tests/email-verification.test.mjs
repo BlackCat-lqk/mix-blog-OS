@@ -239,6 +239,7 @@ test('注册表单必须填写邮箱验证码，错误时保留输入，成功�
     '@/assets/icons/password.png',
     '@/assets/icons/email.png',
     './components/LoginInput.vue',
+    './components/LoginAnimation.vue',
     '@/assets/icons/close-light.svg',
   ])
     imports[name] = {}
@@ -255,7 +256,19 @@ test('注册表单必须填写邮箱验证码，错误时保留输入，成功�
   const app = renderer.createApp(component, { visible: true })
   app.mount({})
   f.beforeCleanup(() => app.unmount())
-  state.isRegister.value = true
+  state.validateBlur('email')
+  assert.equal(state.errors.email, '', '自动聚焦后的首次失焦不显示错误')
+  state.form.email = 'invalid'
+  state.revalidateField('email')
+  state.validateBlur('email')
+  assert.ok(state.errors.email, '编辑后失焦仍校验格式')
+  state.form.email = ''
+  state.revalidateField('email')
+  assert.ok(state.errors.email, '清空已编辑的字段仍提示必填')
+  state.switchMode()
+  state.validateBlur('email')
+  assert.equal(state.errors.email, '', '切换表单后清除编辑状态')
+  assert.equal(state.isRegister.value, true)
   Object.assign(state.form, {
     email: ' Test@Example.com ',
     userName: '测试用户',
