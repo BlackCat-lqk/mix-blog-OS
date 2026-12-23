@@ -42,12 +42,15 @@
       import { windowBoundsKey } from '/src/components/OsWindow/windowBounds.ts'
       import { useUserInfoStore } from '/src/stores/userInfo.ts'
       import request from '/src/utils/request.ts'
+      import { publicStore } from '/src/stores/public.ts'
+      import avatar from '/src/assets/controlPanel/user.png'
       import '/src/assets/style/index.scss'
 
       const state = ref('normal')
       const user = {
         _id: 'fixture-admin',
         userName: '工作区管理员',
+        avatar,
         email: 'admin@example.test',
         role: 'admin',
         status: 'active',
@@ -84,6 +87,14 @@
       })
       const datasets = {
         '/user/list': users,
+        '/admin/books': [
+          record('book-1', '原创图书', {
+            author: '测试作者',
+            format: 'txt',
+            url: 'https://example.test/book.txt',
+            category: '文学',
+          }),
+        ],
         '/admin/music': [
           record('song-1', '日落之后', { artist: '测试歌手', album: '城市漫游', duration: 240 }),
           record('song-2', '夜航', { artist: '独立乐队', status: 'disabled', sortOrder: 1 }),
@@ -111,6 +122,104 @@
         if (config.method !== 'get') throw new Error('视觉检查页面不保存或删除数据')
         await new Promise((resolve) => setTimeout(resolve, state.value === 'loading' ? 12000 : 150))
         if (state.value === 'error') throw new Error('测试错误：列表暂时不可用，请重新加载')
+        if (config.url === '/admin/about') {
+          return {
+            config,
+            status: 200,
+            statusText: 'OK',
+            headers: {},
+            data: {
+              data: {
+                code: 200,
+                message: '测试数据',
+                data: {
+                  revision: 1,
+                  updatedAt: '2026-12-01T08:00:00Z',
+                  content: {
+                    profile: {
+                      name: 'Mix',
+                      bio: '记录生活与灵感，让每一次探索都有迹可循。',
+                      location: '杭州 · 中国',
+                      status: '保持热爱，自由生长',
+                      coverUrl: '',
+                      coverAlt: '',
+                    },
+                    intro: {
+                      eyebrow: 'ABOUT ME',
+                      title: '你好，很高兴认识你',
+                      highlight: '让灵感发生',
+                      description: '这里是我的数字空间，收藏日常，也分享探索。',
+                    },
+                    site: {
+                      name: 'Mix OS',
+                      startDate: '2025-01-01',
+                      anniversaryDate: '2027-01-01',
+                      promise: '继续记录与分享',
+                    },
+                    labels: {
+                      story: '我的故事',
+                      wishes: '心愿清单',
+                      photos: '生活影像',
+                      timeline: '更新记录',
+                      commitment: '小小约定',
+                    },
+                    wishes: ['去看一次极光'],
+                    photos: [],
+                    timeline: [],
+                  },
+                },
+              },
+            },
+          }
+        }
+        if (config.url === '/admin/system/metrics') {
+          const missing = state.value === 'empty'
+          const capacity = {
+            totalBytes: 8 * 1024 ** 3,
+            usedBytes: 3 * 1024 ** 3,
+            availableBytes: 5 * 1024 ** 3,
+            usagePercent: 37.5,
+          }
+          return {
+            config,
+            status: 200,
+            statusText: 'OK',
+            headers: {},
+            data: {
+              data: {
+                code: 200,
+                message: '隔离测试数据',
+                data: {
+                  sampledAt: new Date().toISOString(),
+                  refreshIntervalMs: 5000,
+                  scope: 'host-visible',
+                  system: {
+                    platform: 'linux',
+                    distribution: 'Ubuntu 24.04 LTS（测试）',
+                    release: '6.8',
+                    arch: 'x64',
+                    uptimeSeconds: 86400,
+                    nodeVersion: 'v24.0.0',
+                  },
+                  cpu: {
+                    usagePercent: missing ? null : 24.5,
+                    cores: 4,
+                    model: '测试处理器',
+                    sampleDurationMs: 1000,
+                  },
+                  memory: missing ? null : { ...capacity, basis: 'available' },
+                  disks: missing ? [] : [{ ...capacity, paths: ['/'], reservedBytes: 0 }],
+                  process: {
+                    rssBytes: 128 * 1024 ** 2,
+                    heapUsedBytes: 64 * 1024 ** 2,
+                    uptimeSeconds: 3600,
+                  },
+                  warnings: missing ? ['测试：指标暂不可用'] : [],
+                },
+              },
+            },
+          }
+        }
         const q = config.params || {}
         const list = (state.value === 'empty' ? [] : datasets[config.url] || []).filter(
           (item) =>
@@ -166,6 +275,7 @@
                   onClick: () => {
                     dark.value = !dark.value
                     document.documentElement.dataset.theme = dark.value ? 'dark' : 'light'
+                    publicStore(pinia).switchTheme(dark.value ? 'dark' : 'light')
                   },
                 },
                 dark.value ? '切换明亮' : '切换深色',

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>图书接口联调</title>
+    <style>
+      body {
+        margin: 0;
+        background: #e9edf6;
+      }
+      .fixture-controls {
+        display: flex;
+        gap: 8px;
+        height: 54px;
+        padding: 8px 16px;
+      }
+      .fixture-controls button {
+        padding: 6px 14px;
+        border: 1px solid #abb5cc;
+        border-radius: 8px;
+        background: white;
+        color: #25314b;
+      }
+      .fixture-stage {
+        height: calc(100dvh - 54px);
+      }
+      .fixture-stage > .os-window {
+        position: relative !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        transform: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import { createApp, h, ref } from 'vue'
+      import { createPinia } from 'pinia'
+      import Books from '/src/views/Books/IndexView.vue'
+      import ControlPanel from '/src/views/ControlPanel/IndexView.vue'
+      import AppSkeleton from '/src/components/AppSkeleton.vue'
+      import { publicStore } from '/src/stores/public.ts'
+      import { useUserInfoStore } from '/src/stores/userInfo.ts'
+      import { initializeTheme } from '/src/composables/useTheme.ts'
+      import '/src/assets/style/index.scss'
+      const pinia = createPinia()
+      const session = window.__booksTestSession
+      if (session) useUserInfoStore(pinia).setUserInfo(session)
+      const mode = ref('books')
+      const app = createApp({
+        render() {
+          return [
+            h('nav', { class: 'fixture-controls' }, [
+              h(
+                'button',
+                {
+                  onClick: () => {
+                    mode.value = 'books'
+                  },
+                },
+                '图书应用',
+              ),
+              h(
+                'button',
+                {
+                  onClick: () => {
+                    mode.value = 'panel'
+                  },
+                },
+                '管理图书',
+              ),
+            ]),
+            h('main', { class: 'fixture-stage' }, [
+              h(Books, { visible: mode.value === 'books' }),
+              h(ControlPanel, { visible: mode.value === 'panel' }),
+            ]),
+          ]
+        },
+      })
+      app.use(pinia)
+      app.component('AppSkeleton', AppSkeleton)
+      app.directive('reveal', {})
+      app.directive('dialog-motion', {})
+      publicStore(pinia).switchTheme(
+        new URLSearchParams(location.search).get('theme') === 'dark' ? 'dark' : 'light',
+      )
+      app.onUnmount(initializeTheme())
+      app.mount('#app')
+    </script>
+  </body>
+</html>

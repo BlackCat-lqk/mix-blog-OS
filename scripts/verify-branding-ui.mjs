@@ -128,6 +128,33 @@ try {
       ),
       true,
     )
+    const border = await page.$eval('.login-modal__frame', (node) => {
+      const style = getComputedStyle(node, '::after')
+      return {
+        animation: style.animationName,
+        pointerEvents: style.pointerEvents,
+        angle: style.getPropertyValue('--auth-border-angle'),
+        height: node.offsetHeight,
+      }
+    })
+    assert.equal(border.pointerEvents, 'none', '边框光效不拦截输入与关闭操作')
+    if (theme === 'light') {
+      assert.match(border.animation, /^auth-border-flow/)
+      await page.waitForFunction(
+        (angle) =>
+          getComputedStyle(
+            document.querySelector('.login-modal__frame'),
+            '::after',
+          ).getPropertyValue('--auth-border-angle') !== angle,
+        {},
+        border.angle,
+      )
+    } else assert.equal(border.animation, 'none', '减少动态效果时使用静态边框高光')
+    assert.equal(
+      await page.$eval('.login-modal__frame', (node) => node.offsetHeight),
+      border.height,
+      '边框动画不会改变弹窗高度',
+    )
     await page.screenshot({ path: path.join(output, `login-${theme}-${width}.png`) })
     await page.click('.login-form__register')
     await verifyLogos(theme)
@@ -142,6 +169,28 @@ try {
     )
     await page.screenshot({ path: path.join(output, `register-${theme}-${width}.png`) })
   }
+  await page.setViewport({ width: 768, height: 420 })
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
+  await page.goto(
+    'http://127.0.0.1:5195/tests/fixtures/glass.html?app=Setting&theme=dark&login=1',
+    { waitUntil: 'networkidle0' },
+  )
+  await page.click('.login-form__register')
+  const frameBefore = await page.$eval('.login-modal__frame', (node) => {
+    const r = node.getBoundingClientRect()
+    return { top: r.top, height: r.height }
+  })
+  await page.$eval('.login-form__submit', (button) => button.scrollIntoView({ block: 'center' }))
+  assert.ok(
+    await page.$eval('.login-modal__card-wrapper', (node) => node.scrollTop > 0),
+    '低窗口注册表单可在流光边框内滚动',
+  )
+  const frameAfter = await page.$eval('.login-modal__frame', (node) => {
+    const r = node.getBoundingClientRect()
+    return { top: r.top, height: r.height }
+  })
+  assert.deepEqual(frameAfter, frameBefore, '边框固定在弹窗外沿，不随表单内容滚走')
+  await page.screenshot({ path: path.join(output, 'register-border-short-dark.png') })
   const selected = new Set()
   for (const random of [0, 0.999999]) {
     const sample = await browser.newPage()

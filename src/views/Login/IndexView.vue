@@ -7,75 +7,55 @@
       @keydown.esc="close"
       @keydown.tab="trapFocus"
     >
-      <section
-        ref="dialogElement"
-        class="login-modal__card-wrapper"
-        v-reveal.self
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="titleId"
-      >
-        <button
-          class="login-modal__close"
-          type="button"
-          :disabled="loading || sendingCode"
-          aria-label="关闭弹窗"
-          @click="close"
+      <div class="login-modal__frame" v-reveal.self>
+        <section
+          ref="dialogElement"
+          class="login-modal__card-wrapper"
+          role="dialog"
+          aria-modal="true"
+          :aria-labelledby="titleId"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            aria-hidden="true"
+          <button
+            class="login-modal__close"
+            type="button"
+            :disabled="loading || sendingCode"
+            aria-label="关闭弹窗"
+            @click="close"
           >
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
-        </button>
-        <div class="login-card" :class="{ 'login-card--register': isRegister }">
-          <aside class="auth-story" aria-hidden="true">
-            <LoginAnimation v-if="props.visible" />
-          </aside>
-          <div class="login-card__body">
-            <div class="auth-form-brand"><BrandLogo /></div>
-            <h2 :id="titleId" class="auth-sr-only">{{ isRegister ? '注册账号' : '登录' }}</h2>
-            <form class="login-form" :aria-busy="loading" @submit.prevent="handleSubmit" novalidate>
-              <LoginInput
-                v-model="form.email"
-                label="邮箱地址"
-                type="email"
-                inputmode="email"
-                autocomplete="email"
-                placeholder="you@example.com"
-                :error="errors.email"
-                :disabled="loading || sendingCode"
-                @blur="validateBlur('email')"
-                @update:model-value="revalidateField('email')"
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+          <div class="login-card" :class="{ 'login-card--register': isRegister }">
+            <aside class="auth-story" aria-hidden="true">
+              <LoginAnimation v-if="props.visible" />
+            </aside>
+            <div class="login-card__body">
+              <div class="auth-form-brand"><BrandLogo /></div>
+              <h2 :id="titleId" class="auth-sr-only">{{ isRegister ? '注册账号' : '登录' }}</h2>
+              <form
+                class="login-form"
+                :aria-busy="loading"
+                @submit.prevent="handleSubmit"
+                novalidate
               >
-                <template #icon
-                  ><svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    aria-hidden="true"
-                  >
-                    <rect x="3" y="5" width="18" height="14" rx="3" />
-                    <path d="m4 7 8 6 8-6" /></svg
-                ></template>
-              </LoginInput>
-              <div v-if="isRegister" class="email-verification">
                 <LoginInput
-                  v-model="form.verificationCode"
-                  label="邮箱验证码"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  placeholder="6 位验证码"
-                  :maxlength="6"
-                  :error="errors.verificationCode"
-                  :disabled="loading"
-                  @blur="validateBlur('verificationCode')"
-                  @update:model-value="revalidateField('verificationCode')"
+                  v-model="form.email"
+                  label="邮箱地址"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  :error="errors.email"
+                  :disabled="loading || sendingCode"
+                  @blur="validateBlur('email')"
+                  @update:model-value="revalidateField('email')"
                 >
                   <template #icon
                     ><svg
@@ -85,110 +65,135 @@
                       stroke-width="1.6"
                       aria-hidden="true"
                     >
-                      <path d="m12 3 8 3v6c0 5-8 9-8 9S4 17 4 12V6Z" />
-                      <path d="m8 12 3 3 5-6" /></svg
+                      <rect x="3" y="5" width="18" height="14" rx="3" />
+                      <path d="m4 7 8 6 8-6" /></svg
                   ></template>
                 </LoginInput>
-                <button
-                  class="email-verification__send"
-                  type="button"
-                  :disabled="loading || sendingCode || codeRemaining > 0"
-                  @click="sendCode"
+                <div v-if="isRegister" class="email-verification">
+                  <LoginInput
+                    v-model="form.verificationCode"
+                    label="邮箱验证码"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    placeholder="6 位验证码"
+                    :maxlength="6"
+                    :error="errors.verificationCode"
+                    :disabled="loading"
+                    @blur="validateBlur('verificationCode')"
+                    @update:model-value="revalidateField('verificationCode')"
+                  >
+                    <template #icon
+                      ><svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        aria-hidden="true"
+                      >
+                        <path d="m12 3 8 3v6c0 5-8 9-8 9S4 17 4 12V6Z" />
+                        <path d="m8 12 3 3 5-6" /></svg
+                    ></template>
+                  </LoginInput>
+                  <button
+                    class="email-verification__send"
+                    type="button"
+                    :disabled="loading || sendingCode || codeRemaining > 0"
+                    @click="sendCode"
+                  >
+                    {{
+                      sendingCode
+                        ? '发送中…'
+                        : codeRemaining > 0
+                          ? `${codeRemaining} 秒后重发`
+                          : '获取验证码'
+                    }}
+                  </button>
+                  <p
+                    v-if="codeError && codeError !== errors.email"
+                    class="login-form__error"
+                    role="alert"
+                  >
+                    {{ codeError }}
+                  </p>
+                  <p v-else-if="codeMessage" class="login-form__success" role="status">
+                    {{ codeMessage }}
+                  </p>
+                </div>
+                <LoginInput
+                  v-if="isRegister"
+                  v-model="form.userName"
+                  label="用户名"
+                  autocomplete="username"
+                  placeholder="起一个喜欢的名字"
+                  :error="errors.userName"
+                  :disabled="loading"
+                  @blur="validateBlur('userName')"
+                  @update:model-value="revalidateField('userName')"
                 >
-                  {{
-                    sendingCode
-                      ? '发送中…'
-                      : codeRemaining > 0
-                        ? `${codeRemaining} 秒后重发`
-                        : '获取验证码'
-                  }}
-                </button>
+                  <template #icon
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 21v-2a8 8 0 0 1 16 0v2" /></svg
+                  ></template>
+                </LoginInput>
+                <LoginInput
+                  v-model="form.password"
+                  label="密码"
+                  type="password"
+                  :autocomplete="isRegister ? 'new-password' : 'current-password'"
+                  :placeholder="isRegister ? '设置登录密码' : '请输入密码'"
+                  :error="errors.password"
+                  :disabled="loading"
+                  @blur="validateBlur('password')"
+                  @update:model-value="revalidateField('password')"
+                >
+                  <template #icon
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      aria-hidden="true"
+                    >
+                      <rect x="4" y="10" width="16" height="11" rx="3" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg
+                  ></template>
+                </LoginInput>
+                <p v-if="submitError" class="login-form__error login-form__message" role="alert">
+                  {{ submitError }}
+                </p>
                 <p
-                  v-if="codeError && codeError !== errors.email"
-                  class="login-form__error"
-                  role="alert"
+                  v-if="successMessage"
+                  class="login-form__success login-form__message"
+                  role="status"
                 >
-                  {{ codeError }}
+                  {{ successMessage }}
                 </p>
-                <p v-else-if="codeMessage" class="login-form__success" role="status">
-                  {{ codeMessage }}
-                </p>
+                <button type="submit" class="login-form__submit" :disabled="loading || sendingCode">
+                  <span v-if="loading" class="auth-spinner" aria-hidden="true"></span
+                  >{{ loading ? '正在提交…' : isRegister ? '创建' : '登录' }}
+                </button>
+              </form>
+              <div class="login-register">
+                <button
+                  type="button"
+                  class="login-form__register"
+                  :disabled="loading || sendingCode"
+                  @click.stop="switchMode"
+                >
+                  {{ isRegister ? '返回登录' : '注册账号' }}
+                </button>
               </div>
-              <LoginInput
-                v-if="isRegister"
-                v-model="form.userName"
-                label="用户名"
-                autocomplete="username"
-                placeholder="起一个喜欢的名字"
-                :error="errors.userName"
-                :disabled="loading"
-                @blur="validateBlur('userName')"
-                @update:model-value="revalidateField('userName')"
-              >
-                <template #icon
-                  ><svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M4 21v-2a8 8 0 0 1 16 0v2" /></svg
-                ></template>
-              </LoginInput>
-              <LoginInput
-                v-model="form.password"
-                label="密码"
-                type="password"
-                :autocomplete="isRegister ? 'new-password' : 'current-password'"
-                :placeholder="isRegister ? '设置登录密码' : '请输入密码'"
-                :error="errors.password"
-                :disabled="loading"
-                @blur="validateBlur('password')"
-                @update:model-value="revalidateField('password')"
-              >
-                <template #icon
-                  ><svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    aria-hidden="true"
-                  >
-                    <rect x="4" y="10" width="16" height="11" rx="3" />
-                    <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg
-                ></template>
-              </LoginInput>
-              <p v-if="submitError" class="login-form__error login-form__message" role="alert">
-                {{ submitError }}
-              </p>
-              <p
-                v-if="successMessage"
-                class="login-form__success login-form__message"
-                role="status"
-              >
-                {{ successMessage }}
-              </p>
-              <button type="submit" class="login-form__submit" :disabled="loading || sendingCode">
-                <span v-if="loading" class="auth-spinner" aria-hidden="true"></span
-                >{{ loading ? '正在提交…' : isRegister ? '创建账号' : '登录'
-                }}
-              </button>
-            </form>
-            <div class="login-register">
-              <button
-                type="button"
-                class="login-form__register"
-                :disabled="loading || sendingCode"
-                @click.stop="switchMode"
-              >
-                {{ isRegister ? '返回登录' : '注册账号' }}
-              </button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   </Teleport>
 </template>

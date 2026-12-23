@@ -35,6 +35,42 @@ const common: ContentField[] = [
 ]
 
 export const contentManagers: Record<ContentResource, ContentManagerConfig> = {
+  books: {
+    title: '图书管理',
+    label: '图书',
+    fields: [
+      { ...name, label: '书名' },
+      { key: 'author', label: '作者', type: 'text', required: true, maxLength: 200 },
+      { key: 'category', label: '分类', type: 'text', maxLength: 100 },
+      {
+        key: 'format',
+        label: '格式',
+        type: 'select',
+        options: [
+          { value: 'txt', label: 'TXT' },
+          { value: 'mobi', label: 'MOBI' },
+        ],
+      },
+      {
+        key: 'url',
+        label: '图书文件',
+        type: 'asset',
+        required: true,
+        fileField: 'book',
+        accept: '.txt',
+        fileLimit: 0.5,
+      },
+      {
+        key: 'coverUrl',
+        label: '封面',
+        type: 'asset',
+        fileField: 'cover',
+        accept: imageAccept,
+        fileLimit: 5,
+      },
+      ...common,
+    ],
+  },
   music: {
     title: '音乐管理',
     label: '歌曲',
@@ -169,6 +205,10 @@ export function fileRules(
   field: ContentField,
   values: Record<string, string>,
 ) {
+  if (resource === 'books' && field.key === 'url')
+    return values.format === 'mobi'
+      ? { accept: '.mobi', limit: 20 }
+      : { accept: '.txt', limit: 0.5 }
   return resource === 'gallery/media' && field.key === 'src' && values.type === 'video'
     ? { accept: '.mp4,.webm', limit: 100 }
     : { accept: field.accept ?? '', limit: field.fileLimit ?? 5 }
@@ -243,6 +283,13 @@ export function contentPayload(
       }
       data[field.key] = value
     }
+  }
+  if (resource === 'books' && !selected.book && typeof data.url === 'string') {
+    if (
+      new URL(data.url, 'http://localhost').pathname.toLowerCase().match(/\.(txt|mobi)$/)?.[1] !==
+      data.format
+    )
+      throw new Error('图书地址扩展名须与格式一致')
   }
   if (!Object.keys(selected).length) return data
   const body = new FormData()

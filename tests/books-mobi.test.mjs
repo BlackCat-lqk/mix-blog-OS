@@ -13,8 +13,8 @@ const { parseMobi } = load('src/views/Books/parseMobi.ts', {
   './mobiHeaders': headers,
   './mobiImages': imageResources,
 })
-const data = load('src/views/Books/data.ts')
-const library = load('src/views/Books/library.ts', { './data': data })
+import { testBooks } from './fixtures/book.mjs'
+const library = load('src/views/Books/library.ts')
 
 test('翻页不重新读取图片，切书和卸载释放 URL，迟到的读取不创建失效 URL', async (t) => {
   const requests = []
@@ -31,7 +31,7 @@ test('翻页不重新读取图片，切书和卸载释放 URL，迟到的读取�
     './bookImages': { loadBookImages: () => new Promise((resolve) => requests.push(resolve)) },
   })
   const book = Vue.shallowRef({
-    ...data.sampleBooks[0],
+    ...testBooks[0],
     id: 'images-one',
     images: [{ id: 'record-2', alt: '' }],
   })
@@ -232,7 +232,7 @@ test('MOBI 格式、章节、想读和分页进度保存后可恢复，旧 TXT �
   })
   const text = '第一章\n\n' + '甲'.repeat(700) + '\n\n第二章\n\n尾声'
   const mobi = {
-    ...data.sampleBooks[0],
+    ...testBooks[0],
     id: 'local-mobi',
     source: 'local',
     format: 'mobi',
@@ -245,7 +245,7 @@ test('MOBI 格式、章节、想读和分页进度保存后可恢复，旧 TXT �
       { title: '第二章', start: text.indexOf('第二章') },
     ],
   }
-  const oldTxt = { ...data.sampleBooks[1], id: 'local-txt', source: 'local' }
+  const oldTxt = { ...testBooks[1], id: 'local-txt', source: 'local' }
   library.saveBooks([mobi, oldTxt])
   const restored = library.loadBooks().books
   assert.deepEqual(

@@ -125,7 +125,7 @@ export interface TVSavedState {
   progress: Record<string, TVProgress>
 }
 
-export type BooksSection = 'read-now' | 'library' | 'want' | 'finished'
+export type BooksSection = 'online' | 'read-now' | 'library' | 'want' | 'finished'
 
 export type TranslationLanguage = 'zh-CN' | 'en'
 
@@ -151,7 +151,13 @@ export interface Book {
   palette: string
   motif: string
   text: string
-  source: 'sample' | 'local'
+  source: 'online' | 'local'
+  remoteId?: string
+  url?: string
+  coverUrl?: string
+  revision?: string
+  imageKey?: string
+  pageCount?: number
   format?: 'txt' | 'mobi'
   chapters?: { title: string; start: number }[]
   images?: { id: string; alt: string }[]
@@ -428,7 +434,17 @@ export interface ManagedSite extends ContentRecord, NavigationSite {
   categoryId: string
 }
 
+export interface OnlineBook extends ContentRecord {
+  title: string
+  author: string
+  category: string
+  url: string
+  coverUrl: string
+  format: 'txt' | 'mobi'
+}
+
 export interface ContentByResource {
+  books: OnlineBook
   music: OnlineMusic
   'gallery/albums': ManagedAlbum
   'gallery/media': ManagedMedia

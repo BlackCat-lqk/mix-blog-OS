@@ -7,15 +7,25 @@ const { convertText, parseCsv, toCsv, sourceFormat, outputFilename, convertFile 
 )
 const { tools, searchTools, normalizeState, frequentTools } = loadProject(
   'src/views/XTools/catalog.ts',
+  {
+    '@/assets/xTools/FormatConversion.png': '/conversion.png',
+    '@/assets/xTools/Slicing.png': '/slicing.png',
+  },
 )
 
 test('工具目录支持名称、格式、多关键词搜索和空结果', () => {
-  for (const query of ['', '图片', 'PNG', '  json  文件 ', '文本', 'convert']) {
+  for (const query of ['PNG', '  json  文件 ', '文本', 'convert']) {
     assert.deepEqual(
       searchTools(query).map((tool) => tool.id),
       ['file-converter'],
     )
   }
+  assert.equal(searchTools('').length, 2)
+  assert.equal(searchTools('图片').length, 2)
+  assert.deepEqual(
+    searchTools('九宫格').map((tool) => tool.id),
+    ['image-slicer'],
+  )
   assert.deepEqual(searchTools('不存在的工具'), [])
   assert.equal(new Set(tools.map((tool) => tool.id)).size, tools.length)
 })
@@ -129,4 +139,53 @@ test('文件转换写入真实内容与 MIME、兼容 CSV BOM，拒绝无效编�
   assert.equal(sourceFormat('PHOTO.JPG'), 'jpeg')
   assert.equal(outputFilename('my.photo.png', 'jpeg'), 'my.photo.jpg')
   assert.throws(() => sourceFormat('document.pdf'), /暂不支持/)
+})
+
+const { sliceGrid } = loadProject('src/views/XTools/slicing.ts')
+test('切图按行优先排序，不能整除时完整覆盖所有像素', () => {
+  for (const [width, height, rows, columns] of [
+    [11, 7, 3, 3],
+    [1, 1, 1, 1],
+    [20, 13, 1, 3],
+    [20, 13, 3, 1],
+    [100, 100, 10, 10],
+  ]) {
+    const tiles = sliceGrid(width, height, rows, columns)
+    assert.equal(tiles.length, rows * columns)
+    const coverage = new Uint8Array(width * height)
+    for (const [index, tile] of tiles.entries()) {
+      assert.equal(tile.row, Math.floor(index / columns) + 1)
+      assert.equal(tile.column, (index % columns) + 1)
+      for (let y = tile.y; y < tile.y + tile.height; y++)
+        for (let x = tile.x; x < tile.x + tile.width; x++) coverage[y * width + x]++
+    }
+    assert.ok(
+      coverage.every((count) => count === 1),
+      '像素不重复、不丢失',
+    )
+  }
+  for (const args of [
+    [0, 2, 1, 1],
+    [3, 3, 0, 1],
+    [3, 3, 4, 1],
+    [10, 10, 11, 1],
+    [10, 10, 1.5, 1],
+    [10, 10, NaN, 1],
+    [10, 10, 1, '3'],
+  ])
+    assert.throws(() => sliceGrid(...args))
+})
+test('收藏和常用工具支持切图，并按实际使用次数排序', () => {
+  const state = normalizeState({
+    favorites: ['image-slicer'],
+    usage: {
+      'image-slicer': { count: 8, lastUsed: 100 },
+      'file-converter': { count: 2, lastUsed: 200 },
+    },
+  })
+  assert.deepEqual(state.favorites, ['image-slicer'])
+  assert.deepEqual(
+    frequentTools(state).map((tool) => tool.id),
+    ['image-slicer', 'file-converter'],
+  )
 })

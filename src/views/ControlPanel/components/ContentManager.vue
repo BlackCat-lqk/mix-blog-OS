@@ -16,13 +16,6 @@ import { contentManagers, contentPayload, fileRules } from '../contentManagement
 
 const props = defineProps<{ resource: ContentResource; active: boolean }>()
 const config = contentManagers[props.resource]
-const description = {
-  music: '维护在线曲库，让好音乐随时可听。',
-  'gallery/albums': '整理主题图集，为每段记忆留一个位置。',
-  'gallery/media': '管理图片与视频，维护图集中的每一份内容。',
-  'navigation/categories': '规划清晰的分类，让好网站更容易被发现。',
-  'navigation/sites': '维护网站链接、图标与介绍，收藏值得一访的内容。',
-}[props.resource]
 const store = useUserInfoStore()
 const { items, total, loading, error, query, pageCount, load, changePage } = useContentList(
   props.resource,
@@ -82,6 +75,10 @@ const missingRelation = computed(() =>
   config.fields.some((field) => field.relation && field.required && !optionsFor(field).length),
 )
 function group(item: ContentRecord) {
+  if (props.resource === 'books')
+    return [item.author, item.category, String(item.format).toUpperCase()]
+      .filter(Boolean)
+      .join(' / ')
   if (props.resource === 'music') return `${item.artist}${item.album ? ` / ${item.album}` : ''}`
   if (filterField) {
     const value = item[filterField.key]
@@ -175,6 +172,7 @@ async function submit() {
     if (disposed || !isAdmin()) return
     message.value = mode.value === 'delete' ? `${config.label}已删除` : `${config.label}已保存`
     dialog.value?.close()
+    if (props.resource === 'books') window.dispatchEvent(new Event('mix-os:books-updated'))
     refresh()
   } catch (cause) {
     if (!disposed && !controller.signal.aborted) mutationError.value = errorMessage(cause)
@@ -202,7 +200,6 @@ onBeforeUnmount(() => {
     <header class="manager-header">
       <div>
         <h1>{{ config.title }}</h1>
-        <p class="manager-description">{{ description }}</p>
       </div>
       <button
         class="primary"
@@ -236,149 +233,153 @@ onBeforeUnmount(() => {
         <p>当前页已停用内容</p>
       </div>
     </div>
-    <form class="manager-toolbar" role="search" @submit.prevent="search">
-      <input
-        v-model="keyword"
-        type="search"
-        :placeholder="`搜索${config.label}`"
-        :aria-label="`搜索${config.label}`"
-        maxlength="254"
-      />
-      <select v-model="status" aria-label="内容状态">
-        <option value="">全部状态</option>
-        <option value="active">正常</option>
-        <option value="disabled">已停用</option>
-      </select>
-      <select
-        v-if="filterField"
-        v-model="relationFilter"
-        :aria-label="filterField.label"
-        :disabled="optionsLoading || !!optionsError"
-      >
-        <option value="">全部{{ filterField.relation === 'albums' ? '图集' : '分类' }}</option>
-        <option v-if="filterField.relation === 'parents'" value="__root__">一级分类</option>
-        <option
-          v-for="option in optionsFor(filterField, false)"
-          :key="option.value"
-          :value="option.value"
-        >
-          {{ option.label }}
-        </option>
-      </select>
-      <button type="submit" :disabled="saving">搜索</button
-      ><button type="button" :disabled="loading || saving || optionsLoading" @click="refresh">
-        刷新
-      </button>
-      <button
-        v-if="keyword || status || relationFilter || query.keyword || query.status"
-        class="filter-reset"
-        type="button"
-        :disabled="loading || saving"
-        @click="resetFilters"
-      >
-        重置
-      </button>
-    </form>
-    <p v-if="message" class="manager-notice" role="status">{{ message }}</p>
-    <p v-if="optionsError" class="manager-error" role="alert">
-      关联分类加载失败：{{ optionsError }} <button type="button" @click="loadOptions">重试</button>
-    </p>
-    <p v-else-if="missingRelation && !optionsLoading" class="manager-hint">
-      {{
-        props.resource === 'gallery/media'
-          ? '请先到图集管理创建图集。'
-          : '请先到导航分类管理创建一级和二级分类。'
-      }}
-    </p>
-    <div class="panel-list-heading">
-      <h2>{{ config.label }}列表 <span>{{ loading || error ? '—' : total }}</span></h2>
-      <p>共 {{ pageCount }} 页 · 每页 {{ query.pageSize }} 项</p>
-    </div>
-    <div
-      class="manager-table"
-      :aria-busy="loading"
-      tabindex="0"
-      role="region"
-      :aria-label="`可横向滚动的${config.label}表格`"
-    >
-      <table>
-        <caption class="sr-only">
-          {{ config.label
-          }}列表
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">名称</th>
-            <th scope="col">分类 / 说明</th>
-            <th scope="col">状态</th>
-            <th scope="col">排序</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody v-reveal="items">
-          <tr v-for="item in items" :key="item.id">
-            <td>
-              <div class="manager-name">
-                <img
-                  v-if="preview(item)"
-                  :src="preview(item)"
-                  alt=""
-                  width="36"
-                  height="36"
-                  loading="lazy"
-                /><span v-else class="manager-placeholder" aria-hidden="true">{{
-                  label(item).slice(0, 1)
-                }}</span><span>{{ label(item) }}</span>
-              </div>
-            </td>
-            <td class="manager-detail" :title="group(item)">{{ group(item) }}</td>
-            <td>
-              <span class="manager-status" :class="{ active: item.status === 'active' }">{{
-                item.status === 'active' ? '正常' : '已停用'
-              }}</span>
-            </td>
-            <td>{{ item.sortOrder }}</td>
-            <td class="manager-actions">
-              <button
-                type="button"
-                :aria-label="`编辑${config.label} ${label(item)}`"
-                :disabled="saving || optionsLoading || !!optionsError"
-                @click="open('edit', item)"
-              >
-                编辑</button
-              ><button
-                class="danger-text"
-                :aria-label="`删除${config.label} ${label(item)}`"
-                type="button"
-                :disabled="saving"
-                @click="open('delete', item)"
-              >
-                删除
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <AppSkeleton v-if="loading" :count="6" label="正在加载管理列表…" />
-      <div v-else-if="error" class="manager-empty" role="alert">
-        <p>{{ error }}</p>
-        <button type="button" @click="load">重新加载</button>
+    <section class="panel-data" aria-label="列表与筛选">
+      <div class="panel-list-heading">
+        <h2>{{ config.label }}列表 <span>{{ loading || error ? '—' : total }}</span></h2>
+        <p>共 {{ pageCount }} 页 · 每页 {{ query.pageSize }} 项</p>
       </div>
-      <p v-else-if="!items.length" class="manager-empty" role="status">
+      <form class="manager-toolbar" role="search" @submit.prevent="search">
+        <input
+          v-model="keyword"
+          type="search"
+          :placeholder="`搜索${config.label}`"
+          :aria-label="`搜索${config.label}`"
+          maxlength="254"
+        />
+        <select v-model="status" aria-label="内容状态">
+          <option value="">全部状态</option>
+          <option value="active">正常</option>
+          <option value="disabled">已停用</option>
+        </select>
+        <select
+          v-if="filterField"
+          v-model="relationFilter"
+          :aria-label="filterField.label"
+          :disabled="optionsLoading || !!optionsError"
+        >
+          <option value="">全部{{ filterField.relation === 'albums' ? '图集' : '分类' }}</option>
+          <option v-if="filterField.relation === 'parents'" value="__root__">一级分类</option>
+          <option
+            v-for="option in optionsFor(filterField, false)"
+            :key="option.value"
+            :value="option.value"
+          >
+            {{ option.label }}
+          </option>
+        </select>
+        <button type="submit" :disabled="saving">搜索</button
+        ><button type="button" :disabled="loading || saving || optionsLoading" @click="refresh">
+          刷新
+        </button>
+        <button
+          v-if="keyword || status || relationFilter || query.keyword || query.status"
+          class="filter-reset"
+          type="button"
+          :disabled="loading || saving"
+          @click="resetFilters"
+        >
+          重置
+        </button>
+      </form>
+      <p v-if="message" class="manager-notice" role="status">{{ message }}</p>
+      <p v-if="optionsError" class="manager-error" role="alert">
+        关联分类加载失败：{{ optionsError }}
+        <button type="button" @click="loadOptions">重试</button>
+      </p>
+      <p v-else-if="missingRelation && !optionsLoading" class="manager-hint">
         {{
-          query.keyword || query.status || relationFilter
-            ? '未找到符合条件的内容'
-            : `暂无${config.label}`
+          props.resource === 'gallery/media'
+            ? '请先到图集管理创建图集。'
+            : '请先到导航分类管理创建一级和二级分类。'
         }}
       </p>
-    </div>
-    <ContentPagination
-      :page="query.page"
-      :page-count="pageCount"
-      :total="total"
-      :disabled="loading || saving || !!error"
-      @change="changePage"
-    />
+
+      <div
+        class="manager-table"
+        :aria-busy="loading"
+        tabindex="0"
+        role="region"
+        :aria-label="`可横向滚动的${config.label}表格`"
+      >
+        <table>
+          <caption class="sr-only">
+            {{ config.label
+            }}列表
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">名称</th>
+              <th scope="col">分类 / 说明</th>
+              <th scope="col">状态</th>
+              <th scope="col">排序</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody v-reveal="items">
+            <tr v-for="item in items" :key="item.id">
+              <td>
+                <div class="manager-name">
+                  <img
+                    v-if="preview(item)"
+                    :src="preview(item)"
+                    alt=""
+                    width="36"
+                    height="36"
+                    loading="lazy"
+                  /><span v-else class="manager-placeholder" aria-hidden="true">{{
+                    label(item).slice(0, 1)
+                  }}</span><span>{{ label(item) }}</span>
+                </div>
+              </td>
+              <td class="manager-detail" :title="group(item)">{{ group(item) }}</td>
+              <td>
+                <span class="manager-status" :class="{ active: item.status === 'active' }">{{
+                  item.status === 'active' ? '正常' : '已停用'
+                }}</span>
+              </td>
+              <td>{{ item.sortOrder }}</td>
+              <td class="manager-actions">
+                <button
+                  type="button"
+                  :aria-label="`编辑${config.label} ${label(item)}`"
+                  :disabled="saving || optionsLoading || !!optionsError"
+                  @click="open('edit', item)"
+                >
+                  编辑</button
+                ><button
+                  class="danger-text"
+                  :aria-label="`删除${config.label} ${label(item)}`"
+                  type="button"
+                  :disabled="saving"
+                  @click="open('delete', item)"
+                >
+                  删除
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <AppSkeleton v-if="loading" :count="6" label="正在加载管理列表…" />
+        <div v-else-if="error" class="manager-empty" role="alert">
+          <p>{{ error }}</p>
+          <button type="button" @click="load">重新加载</button>
+        </div>
+        <p v-else-if="!items.length" class="manager-empty" role="status">
+          {{
+            query.keyword || query.status || relationFilter
+              ? '未找到符合条件的内容'
+              : `暂无${config.label}`
+          }}
+        </p>
+      </div>
+      <ContentPagination
+        :page="query.page"
+        :page-count="pageCount"
+        :total="total"
+        :disabled="loading || saving || !!error"
+        @change="changePage"
+      />
+    </section>
 
     <dialog
       v-dialog-motion

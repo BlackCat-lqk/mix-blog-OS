@@ -225,9 +225,6 @@ const onInput = (e: Event) => {
   width: 18px;
   height: 18px;
 }
-.login-input__toggle:hover {
-  background: color-mix(in srgb, var(--auth-accent, var(--app-accent)) 7%, transparent);
-}
 .login-input__toggle:focus-visible {
   outline: 2px solid var(--auth-accent, var(--app-accent));
   outline-offset: -3px;

@@ -19,7 +19,10 @@ import type { ToolDefinition } from './catalog'
 const props = withDefaults(defineProps<AppWindowProps>(), { title: 'xTools', visible: true })
 const minimized = defineModel<boolean>('minimized', { default: false })
 const emit = defineEmits<{ activate: []; close: [] }>()
-const modules = { 'file-converter': defineAsyncComponent(() => import('./FileConverter.vue')) }
+const modules = {
+  'file-converter': defineAsyncComponent(() => import('./FileConverter.vue')),
+  'image-slicer': defineAsyncComponent(() => import('./ImageSlicer.vue')),
+}
 const section = ref('home')
 const category = ref('全部')
 const categories = ['全部', '开发类', '文本类', '查询类', '图像类', '设计类', '学术类', '文件类']
@@ -420,6 +423,10 @@ function goBack() {
                 支持 PNG、JPEG、WebP 图片与 JSON、CSV、TXT
                 数据文件转换。全部在浏览器本地处理，无需上传文件。
               </dd>
+            </div>
+            <div>
+              <dt>切图</dt>
+              <dd>按自定义行列或九宫格切分图片，保留所有像素和透明区域，单独下载或打包为 ZIP。</dd>
             </div>
           </dl>
           <button type="button" class="xtools-return" @click="navigate('home')">

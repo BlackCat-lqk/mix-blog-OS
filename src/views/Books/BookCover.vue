@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { Book } from '@/tsInterface/index'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useBookImages } from './useBookImages'
 const props = defineProps<{ book: Book }>()
 const { urls } = useBookImages(() => props.book, true)
 const failed = ref('')
+const coverUrl = computed(
+  () => props.book.coverUrl || (props.book.coverImage ? urls.value[props.book.coverImage] : ''),
+)
 </script>
 
 <template>
@@ -14,26 +17,20 @@ const failed = ref('')
     aria-hidden="true"
   >
     <img
-      v-if="book.coverImage && urls[book.coverImage] && failed !== urls[book.coverImage]"
+      v-if="coverUrl && failed !== coverUrl"
       class="cover-image"
-      :src="urls[book.coverImage]"
+      :src="coverUrl"
       alt=""
       loading="lazy"
       decoding="async"
-      @error="failed = urls[book.coverImage]!"
+      @error="failed = coverUrl!"
     />
     <div class="cover-border"></div>
-    <span class="cover-series">{{
-      book.source === 'sample' ? 'THE CLASSIC COLLECTION' : 'MY PRIVATE LIBRARY'
-    }}</span>
     <span class="cover-title" :class="{ 'cover-title--long': book.title.length > 6 }">{{
       book.title
     }}</span>
     <span class="cover-author">{{ book.author }}</span>
     <div class="cover-art"><i></i><i></i><i></i><i></i></div>
-    <span class="cover-edition">{{
-      book.source === 'sample' ? '经典 · 试读' : 'BOOKS · 藏书'
-    }}</span>
   </div>
 </template>
 
@@ -116,17 +113,6 @@ const failed = ref('')
   object-fit: cover;
   background: var(--cover-bg);
 }
-.cover-series {
-  position: relative;
-  margin-top: 15%;
-  max-width: 75%;
-  font:
-    500 4.7cqw/1.4 Georgia,
-    serif;
-  letter-spacing: 0.18em;
-  text-align: center;
-  opacity: 0.75;
-}
 .cover-title {
   position: relative;
   z-index: 2;
@@ -155,13 +141,6 @@ const failed = ref('')
   font-size: 6cqw;
   letter-spacing: 0.1em;
   text-align: center;
-}
-.cover-edition {
-  position: absolute;
-  z-index: 2;
-  bottom: 9%;
-  font-size: 5cqw;
-  letter-spacing: 0.3em;
 }
 .cover-art {
   position: absolute;

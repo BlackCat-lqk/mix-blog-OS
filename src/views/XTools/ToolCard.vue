@@ -5,35 +5,10 @@ defineProps<{ tool: ToolDefinition; favorite: boolean }>()
 defineEmits<{ open: []; favorite: [] }>()
 </script>
 <template>
-  <article class="tool-card">
+  <article class="tool-card" :data-tool-id="tool.id">
     <button class="tool-card__open" type="button" :title="tool.description" @click="$emit('open')">
       <span class="tool-card__icon">
-        <svg v-if="tool.id === 'file-converter'" viewBox="0 0 80 80" fill="none" aria-hidden="true">
-          <rect x="5" y="8" width="29" height="35" rx="7" fill="#237dff" />
-          <path
-            d="M13 34l7-8 5 5 4-4"
-            stroke="white"
-            stroke-width="3"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <circle cx="25" cy="18" r="3" fill="#f8c746" />
-          <rect x="45" y="38" width="29" height="35" rx="7" fill="#8661ee" />
-          <path
-            d="M53 48h13m-13 7h13m-13 7h8"
-            stroke="white"
-            stroke-width="3"
-            stroke-linecap="round"
-          />
-          <path
-            d="M46 13c12 0 20 7 22 16m-7-5 7 6 5-8M33 67c-12 0-20-7-22-16m7 5-7-6-5 8"
-            stroke="#168bff"
-            stroke-width="4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        <ToolIcon v-else :name="tool.icon" />
+        <img :src="tool.icon" alt="" width="76" height="76" :draggable="false" />
       </span>
       <strong>{{ tool.name }}</strong>
     </button>
@@ -104,7 +79,8 @@ defineEmits<{ open: []; favorite: [] }>()
   color: var(--app-accent);
   filter: drop-shadow(0 6px 5px rgb(39 63 135 / 22%));
 }
-.tool-card__icon svg {
+.tool-card__icon img {
+  object-fit: contain;
   width: 76px;
   height: 76px;
 }

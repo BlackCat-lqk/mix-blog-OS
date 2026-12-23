@@ -4,7 +4,7 @@
   --auth-muted: #526078;
   --auth-border: #dfe5f0;
   --auth-input: var(--material-control);
-  --auth-accent: #465bd1;
+  --auth-accent: #2a313c;
   --auth-on-accent: #ffffff;
   --auth-story: #eef0fc;
   position: fixed;
@@ -20,13 +20,24 @@
   backdrop-filter: var(--material-modal-filter);
   color: var(--auth-ink);
 }
-.login-modal__card-wrapper {
+.login-modal__frame {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(860px, 100%);
   max-height: 100%;
+  min-height: 0;
+  border-radius: 26px;
+  isolation: isolate;
+}
+.login-modal__card-wrapper {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
   overflow: auto;
   border: 1px solid var(--material-rim);
-  border-radius: 26px;
+  border-radius: inherit;
   background: var(--material-sheen), var(--auth-bg);
   box-shadow: var(--material-highlight), var(--material-shadow);
 }
@@ -68,7 +79,6 @@
   min-height: 0;
   padding: 30px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--auth-story) 60%, transparent);
 }
 .login-card__body {
   display: flex;
@@ -140,6 +150,7 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 4px 12px color-mix(in srgb, var(--auth-accent) 16%, transparent);
+  letter-spacing: 5px;
 }
 .login-form__submit svg {
   width: 18px;
@@ -245,12 +256,12 @@
   --auth-muted: #adbbd2;
   --auth-border: #36425b;
   --auth-input: var(--material-control);
-  --auth-accent: #a7b6ff;
+  --auth-accent: #f6f8fa;
   --auth-on-accent: #17213c;
   --auth-story: #1d2a45;
 }
 @media (max-width: 800px) {
-  .login-modal__card-wrapper {
+  .login-modal__frame {
     width: min(780px, 100%);
   }
   .auth-story {
@@ -264,7 +275,7 @@
   .login-modal__overlay {
     padding: 20px;
   }
-  .login-modal__card-wrapper {
+  .login-modal__frame {
     width: min(440px, 100%);
     border-radius: 22px;
   }
@@ -309,5 +320,73 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-spinner {
     animation: none;
+  }
+}
+
+// Animate only the decorative perimeter; the form keeps its own scroll viewport.
+@property --auth-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .login-modal__frame::before,
+  .login-modal__frame::after {
+    --auth-border-angle: 0deg;
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--auth-border-angle),
+      transparent 0deg 30deg,
+      rgb(65 188 255 / 35%) 65deg,
+      #61d9ff 95deg,
+      #687aff 125deg,
+      transparent 165deg 210deg,
+      rgb(158 101 255 / 30%) 240deg,
+      #b58aff 275deg,
+      #f5c4ff 300deg,
+      transparent 345deg 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: auth-border-flow 7s linear infinite;
+  }
+  .login-modal__frame::before {
+    inset: -3px;
+    padding: 4px;
+    filter: blur(6px);
+    opacity: 0.65;
+  }
+  .login-modal__frame::after {
+    opacity: 0.9;
+  }
+}
+@keyframes auth-border-flow {
+  to {
+    --auth-border-angle: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-modal__frame::before,
+  .login-modal__frame::after {
+    --auth-border-angle: 45deg;
+    animation: none;
+  }
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .login-modal__frame::before,
+  .login-modal__frame::after {
+    display: none;
   }
 }

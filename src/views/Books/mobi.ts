@@ -105,7 +105,7 @@ export function mobiContentToBook(content: MobiParsedContent, fileName: string):
     id: `local-${crypto.randomUUID()}`,
     title: title.slice(0, 300),
     author: author.slice(0, 300),
-    subtitle: 'MOBI 图书 · 保留正文、插图与章节。',
+    subtitle: '',
     category: '本地书籍',
     palette: 'sage',
     motif: 'leaf',

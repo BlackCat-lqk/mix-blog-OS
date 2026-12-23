@@ -152,166 +152,171 @@ onBeforeUnmount(() => dialog.value?.close())
       </div>
     </div>
 
-    <form class="users__toolbar" role="search" @submit.prevent="search">
-      <input
-        v-model="keyword"
-        type="search"
-        placeholder="搜索用户名或邮箱"
-        aria-label="搜索用户名或邮箱"
-      />
-      <select v-model="status" aria-label="按用户状态筛选">
-        <option value="">全部状态</option>
-        <option value="active">正常</option>
-        <option value="disabled">已禁用</option>
-      </select>
-      <button class="secondary-button" type="submit" :disabled="saving">搜索</button>
-      <button
-        class="secondary-button"
-        type="button"
-        :disabled="loading || saving"
-        @click="loadUsers"
-      >
-        刷新
-      </button>
-      <button
-        v-if="keyword || status || query.keyword || query.status"
-        class="filter-reset"
-        type="button"
-        :disabled="loading || saving"
-        @click="resetFilters"
-      >
-        重置
-      </button>
-    </form>
+    <section class="panel-data" aria-label="列表与筛选">
+      <div class="panel-list-heading">
+        <h2>用户列表 <span>{{ loading || error ? '—' : total }}</span></h2>
+        <p>账号信息与访问权限</p>
+      </div>
+      <form class="users__toolbar" role="search" @submit.prevent="search">
+        <input
+          v-model="keyword"
+          type="search"
+          placeholder="搜索用户名或邮箱"
+          aria-label="搜索用户名或邮箱"
+        />
+        <select v-model="status" aria-label="按用户状态筛选">
+          <option value="">全部状态</option>
+          <option value="active">正常</option>
+          <option value="disabled">已禁用</option>
+        </select>
+        <button class="secondary-button" type="submit" :disabled="saving">搜索</button>
+        <button
+          class="secondary-button"
+          type="button"
+          :disabled="loading || saving"
+          @click="loadUsers"
+        >
+          刷新
+        </button>
+        <button
+          v-if="keyword || status || query.keyword || query.status"
+          class="filter-reset"
+          type="button"
+          :disabled="loading || saving"
+          @click="resetFilters"
+        >
+          重置
+        </button>
+      </form>
 
-    <p v-if="message" class="users__notice" role="status">{{ message }}</p>
-    <div class="panel-list-heading">
-      <h2>用户列表 <span>{{ loading || error ? '—' : total }}</span></h2>
-      <p>账号信息与访问权限</p>
-    </div>
-    <div
-      class="users__table-wrap"
-      :aria-busy="loading"
-      tabindex="0"
-      role="region"
-      aria-label="可横向滚动的用户表格"
-    >
-      <table>
-        <caption class="sr-only">
-          用户列表
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">用户</th>
-            <th scope="col">角色</th>
-            <th scope="col">状态</th>
-            <th scope="col">注册时间</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody v-reveal="users">
-          <tr v-for="user in users" :key="user._id">
-            <td>
-              <div class="user-identity">
-                <span class="user-avatar" aria-hidden="true">{{
-                  (user.userName || user.email || '?').slice(0, 1).toUpperCase()
-                }}</span>
-                <div>
-                  <strong>{{ user.userName || '未命名用户' }}</strong>
-                  <span v-if="user._id === userStore.data.user._id" class="self-badge">我</span>
-                  <span class="user-email">{{ user.email }}</span>
+      <p v-if="message" class="users__notice" role="status">{{ message }}</p>
+
+      <div
+        class="users__table-wrap"
+        :aria-busy="loading"
+        tabindex="0"
+        role="region"
+        aria-label="可横向滚动的用户表格"
+      >
+        <table>
+          <caption class="sr-only">
+            用户列表
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">用户</th>
+              <th scope="col">角色</th>
+              <th scope="col">状态</th>
+              <th scope="col">注册时间</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody v-reveal="users">
+            <tr v-for="user in users" :key="user._id">
+              <td>
+                <div class="user-identity">
+                  <span class="user-avatar" aria-hidden="true">{{
+                    (user.userName || user.email || '?').slice(0, 1).toUpperCase()
+                  }}</span>
+                  <div>
+                    <strong>{{ user.userName || '未命名用户' }}</strong>
+                    <span v-if="user._id === userStore.data.user._id" class="self-badge">我</span>
+                    <span class="user-email">{{ user.email }}</span>
+                  </div>
                 </div>
-              </div>
-            </td>
-            <td>
-              <span class="role-badge" :class="{ 'role-badge--admin': user.role === 'admin' }">{{
-                roleName(user.role)
-              }}</span>
-            </td>
-            <td>
-              <span
-                class="status-badge"
-                :class="{ 'status-badge--active': user.status === 'active' }"
-                >{{ statusName(user.status) }}</span
-              >
-            </td>
-            <td class="user-date">{{ formatDate(user.createdAt) }}</td>
-            <td>
-              <div class="row-actions">
-                <button
-                  type="button"
-                  :disabled="saving"
-                  :aria-label="`编辑用户 ${user.userName}`"
-                  @click="openDialog('edit', user)"
+              </td>
+              <td>
+                <span class="role-badge" :class="{ 'role-badge--admin': user.role === 'admin' }">{{
+                  roleName(user.role)
+                }}</span>
+              </td>
+              <td>
+                <span
+                  class="status-badge"
+                  :class="{ 'status-badge--active': user.status === 'active' }"
+                  >{{ statusName(user.status) }}</span
                 >
-                  编辑
-                </button>
-                <button
-                  class="danger-text"
-                  type="button"
-                  :disabled="saving || user._id === userStore.data.user._id"
-                  :title="user._id === userStore.data.user._id ? '不能删除当前登录账号' : undefined"
-                  :aria-label="`删除用户 ${user.userName}`"
-                  @click="openDialog('delete', user)"
-                >
-                  删除
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <AppSkeleton v-if="loading" :count="6" label="正在加载用户…" />
-      <div v-else-if="error" class="users__empty" role="alert">
-        <strong>暂时无法加载用户</strong>
-        <p>{{ error }}</p>
-        <button class="secondary-button" type="button" @click="loadUsers">重新加载</button>
+              </td>
+              <td class="user-date">{{ formatDate(user.createdAt) }}</td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    :disabled="saving"
+                    :aria-label="`编辑用户 ${user.userName}`"
+                    @click="openDialog('edit', user)"
+                  >
+                    编辑
+                  </button>
+                  <button
+                    class="danger-text"
+                    type="button"
+                    :disabled="saving || user._id === userStore.data.user._id"
+                    :title="
+                      user._id === userStore.data.user._id ? '不能删除当前登录账号' : undefined
+                    "
+                    :aria-label="`删除用户 ${user.userName}`"
+                    @click="openDialog('delete', user)"
+                  >
+                    删除
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <AppSkeleton v-if="loading" :count="6" label="正在加载用户…" />
+        <div v-else-if="error" class="users__empty" role="alert">
+          <strong>暂时无法加载用户</strong>
+          <p>{{ error }}</p>
+          <button class="secondary-button" type="button" @click="loadUsers">重新加载</button>
+        </div>
+        <div v-else-if="!users.length" class="users__empty" role="status">
+          <svg
+            class="empty-icon"
+            viewBox="0 0 48 48"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            aria-hidden="true"
+          >
+            <circle cx="24" cy="16" r="7" />
+            <path d="M10 39v-3a14 14 0 0 1 28 0v3M6 7h8M10 3v8" />
+          </svg>
+          <strong>{{ query.keyword || query.status ? '未找到符合条件的用户' : '暂无用户' }}</strong>
+          <p>
+            {{
+              query.keyword || query.status
+                ? '试试其他关键词或筛选条件'
+                : '点击「新增用户」创建第一个账号'
+            }}
+          </p>
+        </div>
       </div>
-      <div v-else-if="!users.length" class="users__empty" role="status">
-        <svg
-          class="empty-icon"
-          viewBox="0 0 48 48"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.4"
-          aria-hidden="true"
-        >
-          <circle cx="24" cy="16" r="7" />
-          <path d="M10 39v-3a14 14 0 0 1 28 0v3M6 7h8M10 3v8" />
-        </svg>
-        <strong>{{ query.keyword || query.status ? '未找到符合条件的用户' : '暂无用户' }}</strong>
-        <p>
-          {{
-            query.keyword || query.status
-              ? '试试其他关键词或筛选条件'
-              : '点击「新增用户」创建第一个账号'
-          }}
-        </p>
-      </div>
-    </div>
 
-    <footer class="users__pagination">
-      <span>{{ loading ? '正在加载…' : error ? '加载失败' : `共 ${total} 位用户` }}</span>
-      <div>
-        <button
-          class="secondary-button"
-          type="button"
-          :disabled="loading || saving || !!error || query.page <= 1"
-          @click="changePage(query.page - 1)"
-        >
-          上一页
-        </button>
-        <span>{{ query.page }} / {{ pageCount }}</span>
-        <button
-          class="secondary-button"
-          type="button"
-          :disabled="loading || saving || !!error || query.page >= pageCount"
-          @click="changePage(query.page + 1)"
-        >
-          下一页
-        </button>
-      </div>
-    </footer>
+      <footer class="users__pagination">
+        <span>{{ loading ? '正在加载…' : error ? '加载失败' : `共 ${total} 位用户` }}</span>
+        <div>
+          <button
+            class="secondary-button"
+            type="button"
+            :disabled="loading || saving || !!error || query.page <= 1"
+            @click="changePage(query.page - 1)"
+          >
+            上一页
+          </button>
+          <span>{{ query.page }} / {{ pageCount }}</span>
+          <button
+            class="secondary-button"
+            type="button"
+            :disabled="loading || saving || !!error || query.page >= pageCount"
+            @click="changePage(query.page + 1)"
+          >
+            下一页
+          </button>
+        </div>
+      </footer>
+    </section>
 
     <dialog
       v-dialog-motion

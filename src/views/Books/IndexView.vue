@@ -1,31 +1,110 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { AppWindowProps, Book, BooksSection } from '@/tsInterface/index'
 import OsWindow from '@/components/OsWindow/index.vue'
 import BookCover from './BookCover.vue'
 import BookReader from './BookReader.vue'
 import { paginateBook, bookProgress, importLocalBook, loadBooks, saveBooks } from './library'
 import { removeBookImages } from './bookImages'
+import { loadOnlineBooks, onlineBook, readOnlineBook, booksUpdatedEvent } from './online'
 
-withDefaults(defineProps<AppWindowProps>(), { title: 'Books', visible: true })
+const props = withDefaults(defineProps<AppWindowProps>(), { title: 'Books', visible: true })
 const minimized = defineModel<boolean>('minimized', { default: false })
 const emit = defineEmits<{ activate: []; close: [] }>()
 const loaded = loadBooks()
-const books = ref<Book[]>(loaded.books)
+const books = ref<Book[]>(loaded.books.filter((book) => book.source === 'local'))
+let savedOnline = loaded.books.filter((book) => book.source === 'online')
+const onlineLoading = ref(false)
+const onlineError = ref('')
+const openingId = ref('')
+let catalogController: AbortController | undefined
+let readingController: AbortController | undefined
+let disposed = false
+let catalogDirty = false
+const onlineImages = new Set<string>()
 const error = ref(loaded.error)
-const section = ref<BooksSection>('read-now')
+const section = ref<BooksSection>('online')
 const query = ref('')
-const sort = ref('recent')
+const sort = ref('default')
 const layout = ref('grid')
 const readerId = ref<string | null>(null)
 const input = ref<HTMLInputElement>()
 const libraryHeading = ref<HTMLElement>()
 const importing = ref(false)
 const notice = ref('')
+const deleteDialog = ref<HTMLDialogElement>()
+const deleteTarget = ref<Book>()
+const deleting = ref(false)
+const deleteError = ref('')
+const deleteCommitted = ref(false)
+const deleteTitleId = useId()
 let importController: AbortController | undefined
-onBeforeUnmount(() => importController?.abort())
+onBeforeUnmount(() => {
+  disposed = true
+  deleteDialog.value?.close()
+  importController?.abort()
+  catalogController?.abort()
+  readingController?.abort()
+  window.removeEventListener(booksUpdatedEvent, onBooksUpdated)
+  for (const id of onlineImages) void removeBookImages(id).catch(() => {})
+})
+function cancelOpening() {
+  readingController?.abort()
+  readingController = undefined
+  openingId.value = ''
+}
+async function refreshOnline() {
+  if (disposed || readerId.value) {
+    catalogDirty = true
+    return
+  }
+  catalogDirty = false
+  cancelOpening()
+  catalogController?.abort()
+  const controller = new AbortController()
+  catalogController = controller
+  onlineLoading.value = true
+  onlineError.value = ''
+  try {
+    const list = await loadOnlineBooks(controller.signal)
+    if (disposed || controller.signal.aborted) return
+    const previous = [...books.value, ...savedOnline]
+    const next = list.map((item) =>
+      onlineBook(
+        item,
+        previous.find((book) => book.id === 'online-' + item.id),
+      ),
+    )
+    books.value = [...books.value.filter((book) => book.source === 'local'), ...next]
+    savedOnline = next
+  } catch (cause) {
+    if (!disposed && !controller.signal.aborted)
+      onlineError.value = cause instanceof Error ? cause.message : '在线图书加载失败'
+  } finally {
+    if (catalogController === controller) onlineLoading.value = false
+  }
+}
+function onBooksUpdated() {
+  if (props.visible && !minimized.value) void refreshOnline()
+  else catalogDirty = true
+}
+onMounted(() => {
+  void refreshOnline()
+  window.addEventListener(booksUpdatedEvent, onBooksUpdated)
+})
+watch(
+  () => props.visible && !minimized.value,
+  (active) => {
+    if (active) void refreshOnline()
+    else {
+      cancelOpening()
+      deleteDialog.value?.close()
+    }
+  },
+)
 let previousFocus: HTMLElement | null = null
 const navItems: { id: BooksSection; name: string; path: string }[] = [
+  { id: 'online', name: '在线图书', path: 'M3 5h20v14H3ZM8 22h10m-5-3v3M3 15h20' },
   {
     id: 'read-now',
     name: '立即阅读',
@@ -37,15 +116,15 @@ const navItems: { id: BooksSection; name: string; path: string }[] = [
 ]
 const pageTitle = computed(
   () =>
-    ({ 'read-now': '立即阅读', library: '所有图书', want: '想读', finished: '已读完' })[
-      section.value
-    ],
+    ({
+      online: '在线图书',
+      'read-now': '立即阅读',
+      library: '所有图书',
+      want: '想读',
+      finished: '已读完',
+    })[section.value],
 )
 const readerBook = computed(() => books.value.find((book) => book.id === readerId.value))
-const featured = computed(
-  () => books.value.find((book) => book.id === 'moonlight') ?? books.value[0]!,
-)
-const companion = computed(() => books.value.find((book) => book.id === 'walden') ?? featured.value)
 const continuing = computed(() =>
   books.value
     .filter((book) => book.started && !book.finished)
@@ -57,23 +136,30 @@ const filtered = computed(() => {
   const keyword = query.value.trim().toLocaleLowerCase()
   const items = books.value.filter(
     (book) =>
+      (section.value !== 'online' || book.source === 'online') &&
       (section.value !== 'want' || book.want) &&
       (section.value !== 'finished' || book.finished) &&
       (!keyword ||
         `${book.title} ${book.author} ${book.category}`.toLocaleLowerCase().includes(keyword)),
   )
   return items.sort((a, b) =>
-    sort.value === 'title'
-      ? a.title.localeCompare(b.title, 'zh-CN')
-      : sort.value === 'author'
-        ? a.author.localeCompare(b.author, 'zh-CN')
-        : (b.lastRead || b.addedAt) - (a.lastRead || a.addedAt),
+    sort.value === 'default'
+      ? 0
+      : sort.value === 'title'
+        ? a.title.localeCompare(b.title, 'zh-CN')
+        : sort.value === 'author'
+          ? a.author.localeCompare(b.author, 'zh-CN')
+          : (b.lastRead || b.addedAt) - (a.lastRead || a.addedAt),
   )
 })
 
 function commit(next: Book[]) {
   try {
-    saveBooks(next)
+    saveBooks([...next, ...savedOnline.filter((book) => !next.some((item) => item.id === book.id))])
+    savedOnline = [
+      ...next.filter((book) => book.source === 'online'),
+      ...savedOnline.filter((book) => !next.some((item) => item.id === book.id)),
+    ]
     books.value = next
     error.value = ''
     return true
@@ -85,14 +171,83 @@ function commit(next: Book[]) {
 function updateBook(id: string, patch: Partial<Book>) {
   return commit(books.value.map((book) => (book.id === id ? { ...book, ...patch } : book)))
 }
-function openBook(book: Book) {
+function requestDelete(book: Book) {
+  if (book.source !== 'local' || deleting.value) return
+  deleteTarget.value = book
+  deleteError.value = ''
+  deleteCommitted.value = false
+  deleteDialog.value?.showModal()
+}
+function closeDelete() {
+  if (!deleting.value) deleteDialog.value?.close()
+}
+async function confirmDelete() {
+  const book = deleteTarget.value
+  if (!book || book.source !== 'local' || deleting.value) return
+  deleteError.value = ''
+  if (!deleteCommitted.value) {
+    if (!commit(books.value.filter((item) => item.id !== book.id))) {
+      deleteError.value = error.value
+      return
+    }
+    deleteCommitted.value = true
+  }
+  deleting.value = true
+  try {
+    if (book.format === 'mobi' || book.images?.length || book.coverImage)
+      await removeBookImages(book.id)
+    if (disposed) return
+    notice.value = '《' + book.title + '》已删除'
+    deleteDialog.value?.close()
+    await nextTick()
+    libraryHeading.value?.focus({ preventScroll: true })
+  } catch {
+    if (!disposed) deleteError.value = '图书已移除，图片清理失败，请重试。'
+  } finally {
+    deleting.value = false
+  }
+}
+async function openBook(book: Book) {
   previousFocus = document.activeElement as HTMLElement | null
-  // Reading remains available when browser persistence is disabled; failures stay visible.
+  cancelOpening()
+  if (book.source === 'online') {
+    const controller = new AbortController()
+    readingController = controller
+    openingId.value = book.id
+    error.value = ''
+    const timer = setTimeout(() => controller.abort(new Error('图书加载超时，请重试')), 30000)
+    try {
+      const parsed = await readOnlineBook(book, controller.signal)
+      if (parsed.imageKey) onlineImages.add(parsed.imageKey)
+      if (disposed || controller.signal.aborted) return
+      const current = books.value.find((item) => item.id === book.id)
+      book = {
+        ...parsed,
+        want: current?.want ?? parsed.want,
+        finished: current?.finished ?? parsed.finished,
+      }
+      books.value = books.value.map((item) => (item.id === book.id ? book : item))
+    } catch (cause) {
+      if (!disposed && readingController === controller)
+        error.value =
+          controller.signal.reason instanceof Error
+            ? controller.signal.reason.message
+            : cause instanceof Error
+              ? cause.message
+              : '图书加载失败'
+      return
+    } finally {
+      clearTimeout(timer)
+      if (readingController === controller) openingId.value = ''
+    }
+  } else openingId.value = ''
+  if (disposed) return
   updateBook(book.id, { started: true, lastRead: Date.now() })
   readerId.value = book.id
 }
 async function closeReader() {
   readerId.value = null
+  if (catalogDirty) void refreshOnline()
   await nextTick()
   if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
   else libraryHeading.value?.focus({ preventScroll: true })
@@ -131,6 +286,7 @@ async function importBook(event: Event) {
       book.format === 'mobi'
         ? books.value.find(
             (item) =>
+              item.source === 'local' &&
               item.format === 'mobi' &&
               item.title === book.title &&
               item.author === book.author &&
@@ -247,7 +403,7 @@ async function importBook(event: Event) {
                 >
                   <path :d="item.path" /></svg
                 ><span>{{ item.name }}</span
-                ><small v-if="index > 0">{{
+                ><small v-if="index > 1">{{
                   item.id === 'library'
                     ? books.length
                     : item.id === 'want'
@@ -257,64 +413,47 @@ async function importBook(event: Event) {
               </button>
             </template>
           </nav>
-          <div class="sidebar-bottom">
-            <div class="sidebar-monogram">B</div>
-            <div>
-              <strong>你的私人书房</strong>
-              <p>好书，随时相伴</p>
-            </div>
-          </div>
         </aside>
 
         <main class="books-main">
           <div v-reveal="section" class="books-scroll">
             <header class="library-header">
               <div>
-                <p class="header-eyebrow">
-                  {{
-                    section === 'read-now' ? '留一点时间，给阅读。' : '每一本书，都是一个新的世界。'
-                  }}
-                </p>
                 <h1 ref="libraryHeading" tabindex="-1">
                   {{ query.trim() ? '搜索结果' : pageTitle }}
                 </h1>
               </div>
-              <button
-                class="import-button"
-                type="button"
-                :disabled="importing"
-                @click="input?.click()"
-              >
-                <span aria-hidden="true">＋</span>{{ importing ? '正在导入…' : '导入图书' }}
-              </button>
+              <div class="library-actions">
+                <button
+                  type="button"
+                  class="refresh-button"
+                  :disabled="onlineLoading || !!openingId"
+                  @click="refreshOnline"
+                >
+                  {{ onlineLoading ? '加载中…' : '刷新' }}</button
+                ><button
+                  class="import-button"
+                  type="button"
+                  :disabled="importing"
+                  @click="input?.click()"
+                >
+                  <span aria-hidden="true">＋</span>{{ importing ? '正在导入…' : '导入图书' }}
+                </button>
+              </div>
             </header>
+            <p v-if="openingId" class="books-opening" role="status">
+              正在加载图书… <button type="button" @click="cancelOpening">取消</button>
+            </p>
+            <div v-if="onlineError" class="books-online-error" role="alert">
+              <span>{{ onlineError }}</span
+              ><button type="button" :disabled="onlineLoading" @click="refreshOnline">重试</button>
+            </div>
             <p v-if="notice" class="books-notice" role="status">{{ notice }}</p>
 
             <template v-if="section === 'read-now' && !query.trim()">
-              <section class="editorial-feature" aria-label="今日精选">
-                <div class="feature-copy">
-                  <span class="feature-eyebrow">BOOKS · 每日灵感</span>
-                  <h2>好故事，<br />值得慢慢读。</h2>
-                  <p>从一页文字开始，把片刻留给自己。</p>
-                  <button type="button" @click="openBook(featured)">
-                    开始试读 <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-                <div class="feature-art" aria-hidden="true">
-                  <span class="feature-orbit"></span>
-                  <div class="feature-cover feature-cover--back">
-                    <BookCover :book="companion" />
-                  </div>
-                  <div class="feature-cover feature-cover--front">
-                    <BookCover :book="featured" />
-                  </div>
-                </div>
-              </section>
-
               <section v-if="continuing.length" class="continue-section" aria-label="继续阅读">
                 <div class="section-heading">
                   <h2>继续阅读</h2>
-                  <span>回到上次停下的地方</span>
                 </div>
                 <div class="continue-list">
                   <button
@@ -330,7 +469,9 @@ async function importBook(event: Event) {
                       ><span class="reading-track"
                         ><i :style="{ width: `${bookProgress(book)}%` }"></i></span
                       ><small
-                        >第 {{ book.page + 1 }} / {{ paginateBook(book).pages.length }} 页</small
+                        >第 {{ book.page + 1 }} /
+                        {{ book.text ? paginateBook(book).pages.length : book.pageCount || 1 }}
+                        页</small
                       >
                     </div>
                     <span class="continue-arrow" aria-hidden="true">›</span>
@@ -342,25 +483,14 @@ async function importBook(event: Event) {
             <section class="library-section" aria-label="图书列表">
               <div class="section-heading shelf-heading">
                 <div>
-                  <h2>
-                    {{
-                      query.trim()
-                        ? `“${query.trim()}”`
-                        : section === 'read-now'
-                          ? '为你精选'
-                          : '你的藏书'
-                    }}
-                  </h2>
-                  <span
-                    >{{ filtered.length }} 本{{
-                      section === 'read-now' && !query.trim() ? ' · 在经典中，发现新的共鸣' : ''
-                    }}</span
-                  >
+                  <h2>图书列表</h2>
+                  <span>{{ filtered.length }} 本</span>
                 </div>
                 <div class="shelf-controls">
                   <label
                     ><span class="sr-only">图书排序</span
                     ><select v-model="sort" aria-label="图书排序">
+                      <option value="default">默认排序</option>
                       <option value="recent">最近阅读</option>
                       <option value="title">按书名</option>
                       <option value="author">按作者</option>
@@ -424,18 +554,15 @@ async function importBook(event: Event) {
                       {{ book.title }}
                     </button>
                     <p>{{ book.author }}</p>
-                    <span class="book-description">{{ book.subtitle }}</span>
+                    <span v-if="book.subtitle" class="book-description">{{ book.subtitle }}</span>
                     <div class="book-meta">
                       <span v-if="book.finished" class="finished-badge">已读完 ✓</span
                       ><span v-else-if="book.started">{{ bookProgress(book) }}% · 阅读中</span
                       ><span v-else
-                        >{{ book.category }} ·
+                        >{{ book.category ? book.category + ' ·' : '' }}
                         {{
-                          book.source === 'sample'
-                            ? '试读'
-                            : book.format === 'mobi'
-                              ? 'MOBI'
-                              : 'TXT'
+                          (book.source === 'online' ? '在线 · ' : '') +
+                          (book.format === 'mobi' ? 'MOBI' : 'TXT')
                         }}</span
                       >
                     </div>
@@ -459,6 +586,23 @@ async function importBook(event: Event) {
                       <path d="M5 3h10v14l-5-3-5 3Z" />
                     </svg>
                   </button>
+                  <button
+                    v-if="book.source === 'local'"
+                    class="delete-book-button"
+                    type="button"
+                    :aria-label="'删除本地图书《' + book.title + '》'"
+                    @click="requestDelete(book)"
+                  >
+                    <svg
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.4"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6" /></svg
+                    >删除
+                  </button>
                 </article>
               </div>
               <div v-else class="books-empty" role="status">
@@ -475,35 +619,38 @@ async function importBook(event: Event) {
                 </svg>
                 <h3>
                   {{
-                    query.trim()
-                      ? '没有找到相关图书'
-                      : section === 'want'
-                        ? '下一本好书，等你发现'
-                        : '让阅读慢慢积累'
+                    onlineLoading && section === 'online'
+                      ? '正在加载…'
+                      : query.trim()
+                        ? '没有找到相关图书'
+                        : '暂无图书'
                   }}
                 </h3>
-                <p>
-                  {{
-                    query.trim()
-                      ? '试试其他书名、作者或分类。'
-                      : section === 'want'
-                        ? '点击图书旁的书签，将它加入想读。'
-                        : '读完后，在阅读器中标记，它就会出现在这里。'
-                  }}
-                </p>
-                <button v-if="!query.trim()" type="button" @click="navigate('library')">
-                  浏览书库 →
-                </button>
               </div>
             </section>
-            <footer class="books-footer">
-              <span>BOOKS</span>
-              <p>支持 UTF-8 TXT（≤ 512 KB）与未加密 MOBI（≤ 20 MB）</p>
-              <small>MOBI 支持插图 · 藏书、图片与进度保存在当前浏览器</small>
-            </footer>
           </div>
         </main>
       </div>
+      <dialog
+        v-dialog-motion
+        ref="deleteDialog"
+        class="book-delete-dialog"
+        :aria-labelledby="deleteTitleId"
+        @cancel.prevent="closeDelete"
+      >
+        <form @submit.prevent="confirmDelete">
+          <h2 :id="deleteTitleId">{{ deleteCommitted ? '清理图书图片' : '删除本地图书' }}</h2>
+          <p v-if="!deleteCommitted">确定删除《{{ deleteTarget?.title }}》及其阅读记录吗？</p>
+          <p v-if="deleteError" class="book-delete-error" role="alert">{{ deleteError }}</p>
+          <footer>
+            <button type="button" :disabled="deleting" @click="closeDelete">
+              {{ deleteCommitted ? '关闭' : '取消' }}</button
+            ><button class="book-delete-confirm" type="submit" :disabled="deleting">
+              {{ deleting ? '正在删除…' : deleteCommitted ? '重试清理' : '删除' }}
+            </button>
+          </footer>
+        </form>
+      </dialog>
       <input
         ref="input"
         class="sr-only"
@@ -682,34 +829,6 @@ a:focus-visible {
   color: var(--books-muted);
   letter-spacing: 1px;
 }
-.sidebar-bottom {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 18px 6px 0;
-  margin-top: auto;
-}
-.sidebar-monogram {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  color: #a27e52;
-  background: #ded5c5;
-  font:
-    18px Georgia,
-    serif;
-}
-.sidebar-bottom strong {
-  font-size: 12px;
-  font-weight: 500;
-}
-.sidebar-bottom p {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--books-muted);
-}
 .books-main {
   flex: 1;
   min-width: 0;
@@ -730,12 +849,6 @@ a:focus-visible {
   gap: 12px;
   margin-bottom: 22px;
 }
-.header-eyebrow {
-  margin-bottom: 6px;
-  color: var(--books-muted);
-  font-size: 12px;
-  letter-spacing: 0.7px;
-}
 .library-header h1 {
   font-family: 'Songti SC', 'Noto Serif SC', SimSun, Georgia, serif;
   font-size: 30px;
@@ -747,6 +860,7 @@ a:focus-visible {
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
+  white-space: nowrap;
   border: 1px solid #be9e7438;
   border-radius: 18px;
   padding: 7px 12px;
@@ -760,100 +874,6 @@ a:focus-visible {
 }
 .import-button:hover {
   background: #bc7e3110;
-}
-.editorial-feature {
-  position: relative;
-  display: flex;
-  min-height: 210px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #eee5d7;
-  isolation: isolate;
-}
-.feature-copy {
-  position: relative;
-  z-index: 2;
-  width: 54%;
-  padding: 20px 28px;
-}
-.feature-eyebrow {
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: #a76b41;
-}
-.feature-copy h2 {
-  margin-top: 10px;
-  font-family: 'Songti SC', 'Noto Serif SC', SimSun, Georgia, serif;
-  font-size: clamp(25px, 4cqw, 36px);
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 2px;
-  color: #453f34;
-}
-.feature-copy > p {
-  margin-top: 10px;
-  font-size: 12px;
-  line-height: 1.8;
-  color: #8b7c68;
-}
-.feature-copy > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 20px;
-  margin-top: 15px;
-  padding: 7px 13px;
-  border: 0;
-  border-radius: 16px;
-  background: #fffaf1;
-  color: #97603c;
-  font-size: 12px;
-}
-.feature-copy > button:hover {
-  background: #fff;
-}
-.feature-copy > button > span {
-  font-size: 14px;
-}
-.feature-art {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-.feature-orbit {
-  position: absolute;
-  top: 28%;
-  left: -15%;
-  width: 150%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #dfd2ba5c;
-}
-.feature-orbit::before {
-  content: '';
-  position: absolute;
-  inset: 15%;
-  border: 1px solid #c7b7974d;
-  border-radius: inherit;
-}
-.feature-cover {
-  position: absolute;
-  width: 40%;
-  top: 16%;
-}
-.feature-cover--back {
-  width: 42%;
-  left: 40%;
-  top: 15%;
-  transform: rotate(13deg);
-}
-.feature-cover--front {
-  width: 43%;
-  left: 10%;
-  top: 23%;
-  transform: rotate(-10deg);
-}
-.feature-cover :deep(.book-cover) {
-  box-shadow: 6px 12px 18px #55432c30;
 }
 .section-heading {
   display: flex;
@@ -1106,42 +1126,6 @@ a:focus-visible {
   font-size: 20px;
   font-weight: 500;
 }
-.books-empty p {
-  margin-top: 10px;
-  color: var(--books-muted);
-  font-size: 12px;
-}
-.books-empty button {
-  margin-top: 20px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--books-sidebar);
-  color: var(--books-accent);
-  font-size: 12px;
-}
-.books-footer {
-  padding-top: 36px;
-  margin-top: 18px;
-  border-top: 1px solid var(--books-line);
-  text-align: center;
-  color: var(--books-muted);
-}
-.books-footer > span {
-  font-family: Georgia, serif;
-  font-size: 12px;
-  letter-spacing: 4px;
-  color: #ad9574;
-}
-.books-footer p {
-  margin-top: 8px;
-  font-size: 12px;
-}
-.books-footer small {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-}
 .books-alert {
   display: flex;
   flex-shrink: 0;
@@ -1184,59 +1168,13 @@ a:focus-visible {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 28px;
   }
-  .editorial-feature {
-    min-height: 280px;
-  }
-  .feature-copy {
-    padding: 28px 36px;
-  }
-  .feature-cover--front {
-    width: 32%;
-    left: 15%;
-    top: 16%;
-  }
-  .feature-cover--back {
-    width: 31%;
-    left: 40%;
-    top: 8%;
-  }
 }
 @container books-main (max-width: 470px) {
   .books-scroll {
     padding: 20px 18px;
   }
-  .header-eyebrow {
-    font-size: 12px;
-  }
   .library-header h1 {
     font-size: 26px;
-  }
-  .editorial-feature {
-    min-height: 230px;
-  }
-  .feature-copy {
-    padding: 20px;
-    width: 57%;
-  }
-  .feature-copy h2 {
-    font-size: 26px;
-  }
-  .feature-copy > p {
-    font-size: 12px;
-  }
-  .feature-cover--front {
-    width: 66%;
-    left: 0;
-    top: 34%;
-  }
-  .feature-cover--back {
-    width: 64%;
-    left: 22%;
-    top: 20%;
-  }
-  .feature-eyebrow {
-    font-size: 12px;
-    letter-spacing: 1px;
   }
   .book-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1249,7 +1187,7 @@ a:focus-visible {
     display: none;
   }
 }
-@container books (max-width: 600px) {
+@container books (max-width: 700px) {
   .books-layout {
     flex-direction: column;
   }
@@ -1282,6 +1220,7 @@ a:focus-visible {
   }
   .books-nav {
     flex: 1 0 100%;
+    flex-wrap: wrap;
     flex-direction: row;
     margin-top: 0;
     gap: 4px;
@@ -1289,8 +1228,8 @@ a:focus-visible {
   }
   .books-nav button {
     width: auto;
-    flex: 1;
-    padding: 8px 4px;
+    flex: 1 0 auto;
+    padding: 8px 8px;
     gap: 4px;
     justify-content: center;
     font-size: 12px;
@@ -1301,8 +1240,7 @@ a:focus-visible {
     height: 14px;
   }
   .books-nav button > small,
-  .sidebar-label,
-  .sidebar-bottom {
+  .sidebar-label {
     display: none;
   }
 }
@@ -1346,8 +1284,7 @@ a:focus-visible {
   gap: 16px;
 }
 .import-button,
-.books-nav button,
-.feature-copy > button {
+.books-nav button {
   min-height: 40px;
 }
 .layout-toggle button {
@@ -1378,27 +1315,141 @@ a:focus-visible {
     flex-wrap: wrap;
     gap: 12px;
   }
-  .feature-copy {
-    width: 100%;
-    padding: 24px;
-  }
-  .feature-copy h2 {
-    font-size: 28px;
-    letter-spacing: 1px;
-  }
-  .feature-art {
-    display: none;
-  }
-  .feature-copy > p {
-    color: #6e604f;
-    font-size: 13px;
-  }
   .shelf-controls {
     width: 100%;
     justify-content: space-between;
   }
   .books-nav button {
     padding-inline: 8px;
+  }
+}
+.library-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.refresh-button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--books-line);
+  border-radius: 8px;
+  background: var(--books-paper);
+  color: var(--books-accent);
+  font-size: 13px;
+}
+.books-opening {
+  margin-bottom: 16px;
+  color: var(--books-muted);
+  font-size: 13px;
+}
+.books-online-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 20px;
+  border: 1px solid var(--books-line);
+  border-radius: 10px;
+  font-size: 13px;
+  span {
+    flex: 1;
+  }
+  button {
+    padding: 8px 12px;
+    border: 1px solid var(--books-line);
+    border-radius: 8px;
+    color: var(--books-accent);
+    background: var(--books-paper);
+  }
+}
+.delete-book-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--books-line);
+  border-radius: 7px;
+  color: var(--app-danger);
+  background: transparent;
+  font-size: 12px;
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+  &:hover {
+    background: color-mix(in srgb, var(--app-danger) 8%, transparent);
+  }
+}
+.book-grid--list .delete-book-button {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+.book-delete-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid var(--material-stroke);
+  border-radius: 16px;
+  color: var(--app-text);
+  background: var(--material-popover);
+  box-shadow: var(--material-highlight), var(--material-shadow);
+  &[open] {
+    backdrop-filter: var(--material-filter);
+  }
+  &::backdrop {
+    background: var(--material-scrim);
+  }
+  h2 {
+    font-size: 19px;
+    font-weight: 600;
+  }
+  p {
+    margin-top: 16px;
+    font-size: 13px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+  footer {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+  }
+  button {
+    min-height: 38px;
+    padding: 8px 16px;
+    border: 1px solid var(--app-border);
+    border-radius: 8px;
+    color: var(--app-text);
+    background: var(--material-control);
+    font-size: 13px;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .book-delete-confirm {
+    color: #fff;
+    border-color: #b8394b;
+    background: #b8394b;
+  }
+}
+.book-delete-error {
+  color: var(--app-danger);
+}
+@media (pointer: coarse) {
+  .delete-book-button,
+  .book-delete-dialog button {
+    min-height: 44px;
   }
 }
 </style>

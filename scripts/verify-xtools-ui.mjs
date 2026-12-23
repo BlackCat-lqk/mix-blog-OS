@@ -11,6 +11,7 @@ const errors = []
 try {
   server = await createServer({
     logLevel: 'error',
+    cacheDir: 'node_modules/.tmp/xtools-ui-cache',
     server: { host: '127.0.0.1', port: 5194, strictPort: true, open: false },
   })
   await server.listen()
@@ -128,8 +129,8 @@ try {
   await page.goto('http://127.0.0.1:5194/tests/fixtures/glass.html?app=XTools', {
     waitUntil: 'networkidle0',
   })
-  // A single actual tool: no placeholder cards or duplicate favorites on home.
-  assert.equal((await page.$$('.tool-card')).length, 1)
+  // Actual tools use the supplied PNG assets, without placeholder cards.
+  assert.equal((await page.$$('.tool-card')).length, 2)
   await page.mouse.move(0, 0)
   assert.equal(
     await page.$eval('.tool-card__favorite', (node) => getComputedStyle(node).opacity),
@@ -170,7 +171,7 @@ try {
   await clickText('.xtools-categories button', '开发类')
   assert.equal((await page.$$('.tool-card')).length, 0)
   await clickText('.xtools-categories button', '图像类')
-  assert.equal((await page.$$('.tool-card')).length, 1)
+  assert.equal((await page.$$('.tool-card')).length, 2)
   await page.type('#xtools-search', '不存在的工具')
   assert.equal((await page.$$('.tool-card')).length, 0, '搜索和分类组合生效')
   await page.click('[aria-label="清除搜索"]')

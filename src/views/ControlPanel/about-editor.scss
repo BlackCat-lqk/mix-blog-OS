@@ -1,11 +1,20 @@
 .about-editor {
+  --app-text: var(--panel-ink);
+  --app-text-secondary: var(--panel-muted);
+  --app-border: var(--panel-border);
+  --app-accent: var(--panel-accent);
+  --app-on-accent: var(--panel-on-accent);
+  --app-hover: var(--panel-hover);
+  --app-surface-soft: var(--panel-selected);
+  --app-success: var(--panel-success);
+  --app-danger: var(--panel-danger);
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
   color: var(--app-text);
-  background: var(--material-content);
+  background: var(--panel-bg);
   container: about-editor / inline-size;
   button {
     min-height: 38px;
@@ -15,7 +24,7 @@
     color: inherit;
     font: inherit;
     font-size: 12px;
-    background: var(--material-content);
+    background: var(--panel-surface);
     &:hover:not(:disabled) {
       background: var(--app-hover);
     }
@@ -29,15 +38,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 28px 32px 16px;
+  padding: 28px 32px 12px;
   > div > p {
+    display: none;
     margin-bottom: 8px;
     font-size: 12px;
     letter-spacing: 0.08em;
     color: var(--app-accent);
   }
   h1 {
-    font-size: 26px;
+    font-size: 25px;
     line-height: 1.4;
     font-weight: 600;
   }
@@ -65,8 +75,9 @@
   }
 }
 .about-editor-feedback {
-  min-height: 30px;
-  padding: 0 32px 12px;
+  flex-shrink: 0;
+  min-height: 26px;
+  padding: 0 32px 20px;
   color: var(--app-text-secondary);
   font-size: 12px;
   line-height: 1.6;
@@ -87,23 +98,26 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 0 32px;
-  border-bottom: 1px solid var(--app-border);
-  background: var(--material-content);
+  flex-shrink: 0;
+  margin: 0 32px;
+  padding: 5px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-surface);
   button {
     display: flex;
     align-items: center;
     gap: 7px;
     min-height: 44px;
-    margin-bottom: -1px;
-    padding: 12px 14px;
+    margin: 0;
+    padding: 9px 14px;
     border: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
+    border-radius: 8px;
+    background: transparent;
     color: var(--app-text-secondary);
     &[aria-current='page'] {
       color: var(--app-accent);
-      border-bottom-color: var(--app-accent);
+      background: var(--panel-selected);
       font-weight: 600;
     }
     small {
@@ -119,10 +133,13 @@
   max-width: 1040px;
   padding: 28px 32px 44px;
   fieldset {
+    padding: 24px;
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    background: var(--panel-surface);
+    box-shadow: var(--panel-shadow);
     min-width: 0;
     margin: 0;
-    padding: 0;
-    border: 0;
   }
 }
 .about-editor-heading {
@@ -179,7 +196,7 @@
   border: 1px solid var(--app-border);
   border-radius: 8px;
   color: var(--app-text);
-  background: var(--material-control);
+  background: var(--panel-input);
   font: inherit;
   font-size: 13px;
   line-height: 1.6;
@@ -257,9 +274,14 @@
     align-items: flex-start;
     padding-inline: 20px;
   }
-  .about-editor-feedback,
-  .about-editor-tabs {
+  .about-editor-feedback {
     padding-inline: 20px;
+  }
+  .about-editor-tabs {
+    margin-inline: 20px;
+  }
+  .about-editor-form fieldset {
+    padding: 18px;
   }
   .about-editor-error {
     margin-inline: 20px;

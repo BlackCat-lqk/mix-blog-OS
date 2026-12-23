@@ -1,3 +1,6 @@
+import conversionIcon from '@/assets/xTools/FormatConversion.png'
+import slicingIcon from '@/assets/xTools/Slicing.png'
+
 export interface ToolDefinition {
   id: string
   name: string
@@ -29,7 +32,27 @@ export const tools: ToolDefinition[] = [
       'TXT',
       '文本',
     ],
-    icon: 'convert',
+    icon: conversionIcon,
+  },
+  {
+    id: 'image-slicer',
+    name: '切图',
+    description: '按行列切分图片，预览并打包下载。',
+    category: '图像工具',
+    categories: ['图像类', '设计类', '文件类'],
+    keywords: [
+      '切图',
+      '图片',
+      'image',
+      'slice',
+      'slicing',
+      '九宫格',
+      '网格',
+      '裁切',
+      '分割',
+      '拼图',
+    ],
+    icon: slicingIcon,
   },
 ]
 

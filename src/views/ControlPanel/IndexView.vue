@@ -1,7 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import type { AppWindowProps, ContentResource } from '@/tsInterface/index'
 import OsWindow from '@/components/OsWindow/index.vue'
+import defaultAvatar from '@/assets/icons/user.svg'
+import systemIcon from '@/assets/controlPanel/systemMonitoring.png'
+import userIcon from '@/assets/controlPanel/user.png'
+import booksIcon from '@/assets/controlPanel/books.png'
+import musicIcon from '@/assets/controlPanel/music.png'
+import albumIcon from '@/assets/controlPanel/photoGallery.png'
+import mediaIcon from '@/assets/controlPanel/media.png'
+import aboutIcon from '@/assets/controlPanel/about.png'
+import navigationIcon from '@/assets/controlPanel/navigation.png'
+import webIcon from '@/assets/controlPanel/web.png'
 import BrandLogo from '@/components/BrandLogo.vue'
 import { useUserInfoStore } from '@/stores/userInfo'
 import UsersView from './components/UsersView.vue'
@@ -12,56 +22,47 @@ withDefaults(defineProps<AppWindowProps>(), { title: '控制面板', visible: tr
 const minimized = defineModel<boolean>('minimized', { default: false })
 const emit = defineEmits<{ activate: []; close: [] }>()
 const userStore = useUserInfoStore()
-const selectedMenu = ref<'users' | 'about' | ContentResource>('users')
+const SystemMonitor = defineAsyncComponent(() => import('./components/SystemMonitor.vue'))
+const selectedMenu = ref<'users' | 'about' | 'system' | ContentResource>('users')
 const isAdmin = computed(() => userStore.isAuthenticated && userStore.data.user.role === 'admin')
 const groups = [
   {
-    label: '账号与权限',
+    label: '工作区',
     items: [
-      {
-        id: 'users',
-        name: '用户管理',
-        path: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
-      },
+      { id: 'system', name: '系统监控', icon: systemIcon },
+      { id: 'users', name: '用户管理', icon: userIcon },
     ],
   },
   {
     label: '内容资料库',
     items: [
-      {
-        id: 'music',
-        name: '音乐管理',
-        path: 'M9 18V5l11-2v13M9 8l11-2M9 18a3 3 0 1 1-3-3c1.7 0 3 1.3 3 3ZM20 16a3 3 0 1 1-3-3c1.7 0 3 1.3 3 3Z',
-      },
-      { id: 'gallery/albums', name: '图集管理', path: 'M3 7h7l2-3h9v16H3ZM3 7V4h5' },
-      { id: 'gallery/media', name: '媒体管理', path: 'M4 3h16v18H4ZM4 16l5-5 4 4 3-3 4 4M8 7h.01' },
+      { id: 'books', name: '图书管理', icon: booksIcon },
+      { id: 'music', name: '音乐管理', icon: musicIcon },
+      { id: 'gallery/albums', name: '图集管理', icon: albumIcon },
+      { id: 'gallery/media', name: '媒体管理', icon: mediaIcon },
     ],
   },
   {
-    label: '站点内容',
+    label: '站点管理',
     items: [
-      {
-        id: 'about',
-        name: '关于页面',
-        path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v6M12 7h.01',
-      },
-      {
-        id: 'navigation/categories',
-        name: '导航分类',
-        path: 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
-      },
-      {
-        id: 'navigation/sites',
-        name: '网站管理',
-        path: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c4 5 4 13 0 18-4-5-4-13 0-18Z',
-      },
+      { id: 'about', name: '关于页面', icon: aboutIcon },
+      { id: 'navigation/categories', name: '导航分类', icon: navigationIcon },
+      { id: 'navigation/sites', name: '网站管理', icon: webIcon },
     ],
   },
 ] as const
-const selectedName = computed(
-  () =>
-    groups.flatMap((group) => [...group.items]).find((item) => item.id === selectedMenu.value)
-      ?.name,
+const selectedGroup = computed(
+  () => groups.find((group) => group.items.some((item) => item.id === selectedMenu.value))?.label,
+)
+const avatarFailed = ref(false)
+const accountAvatar = computed(
+  () => (!avatarFailed.value && userStore.data.user.avatar) || defaultAvatar,
+)
+watch(
+  () => userStore.data.user.avatar,
+  () => {
+    avatarFailed.value = false
+  },
 )
 const accountName = computed(() => userStore.data.user.userName || userStore.data.user.email)
 </script>
@@ -80,7 +81,10 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
   >
     <div class="panel-shell">
       <aside class="panel-sidebar" aria-label="管理工作区">
-        <div class="panel-brand"><BrandLogo /><span>管理工作区</span></div>
+        <div class="panel-brand">
+          <BrandLogo />
+          <div><strong>控制中心</strong><span>管理工作区</span></div>
+        </div>
         <nav class="panel-navigation" aria-label="控制面板导航">
           <div v-for="group in groups" :key="group.label" class="panel-nav-group">
             <p>{{ group.label }}</p>
@@ -91,25 +95,21 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
               :aria-current="selectedMenu === item.id ? 'page' : undefined"
               @click="selectedMenu = item.id"
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path :d="item.path" /></svg
-              ><span>{{ item.name }}</span
-              ><i v-if="selectedMenu === item.id" aria-hidden="true"></i>
+              <img :src="item.icon" alt="" width="28" height="28" draggable="false" /><span>{{
+                item.name
+              }}</span><i v-if="selectedMenu === item.id" aria-hidden="true"></i>
             </button>
           </div>
         </nav>
         <div class="panel-account">
-          <span class="panel-account__avatar" aria-hidden="true">{{
-            accountName?.slice(0, 1).toUpperCase()
-          }}</span>
+          <img
+            class="panel-account__avatar"
+            :src="accountAvatar"
+            alt="当前登录用户头像"
+            width="38"
+            height="38"
+            @error="avatarFailed = true"
+          />
           <div>
             <strong :title="accountName">{{ accountName }}</strong><span><i></i>管理员</span>
           </div>
@@ -127,8 +127,8 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
       </aside>
       <div class="panel-main">
         <header class="panel-topbar">
-          <span>工作区 <i aria-hidden="true">/</i> <strong>{{ selectedName }}</strong></span
-          ><span class="panel-topbar__badge"><span></span>管理员工作区</span
+          <span>控制面板 <i aria-hidden="true">/</i> <strong>{{ selectedGroup }}</strong></span
+          ><span class="panel-topbar__badge"><span></span>管理员模式</span
           ><label class="panel-mobile-nav"
             ><span class="sr-only">管理模块</span
             ><select v-model="selectedMenu" aria-label="管理模块">
@@ -141,6 +141,7 @@ const accountName = computed(() => userStore.data.user.userName || userStore.dat
           >
         </header>
         <UsersView v-if="selectedMenu === 'users'" :active="visible && !minimized" />
+        <SystemMonitor v-else-if="selectedMenu === 'system'" :active="visible && !minimized" />
         <AboutEditor v-else-if="selectedMenu === 'about'" />
         <ContentManager
           v-else

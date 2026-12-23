@@ -152,13 +152,7 @@ function onKeydown(event: KeyboardEvent) {
       </div>
     </header>
     <div class="reader-edition">
-      {{
-        book.source === 'sample'
-          ? '经典试读 · 节选'
-          : book.format === 'mobi'
-            ? '我的藏书 · MOBI'
-            : '我的藏书 · TXT'
-      }}<span>{{ book.author }}</span>
+      {{ book.format === 'mobi' ? 'MOBI' : 'TXT' }}<span>{{ book.author }}</span>
     </div>
     <label v-if="pagination.chapters.length > 1" class="reader-chapters">
       <span>章节</span>
@@ -173,7 +167,6 @@ function onKeydown(event: KeyboardEvent) {
       </select>
       <small>{{ pagination.chapters.length }} 节</small>
     </label>
-    <p class="reader-translation-tip">选中文字可翻译 · 支持中文 / English</p>
     <div
       v-if="book.format === 'mobi' && book.subtitle.includes('不包含图片')"
       class="reader-image-notice"
@@ -218,7 +211,7 @@ function onKeydown(event: KeyboardEvent) {
         </template>
         <div v-if="book.page === pages.length - 1" class="reader-end">
           <span>· · ·</span>
-          <p>{{ book.source === 'sample' ? '本篇试读已结束' : '全书完' }}</p>
+          <p>全书完</p>
           <button type="button" :disabled="book.finished" @click="emit('finish')">
             {{ book.finished ? '已标记为读完 ✓' : '标记为已读完' }}
           </button>
@@ -229,9 +222,7 @@ function onKeydown(event: KeyboardEvent) {
       <button type="button" :disabled="book.page === 0" @click="emit('turn', book.page - 1)">
         上一页
       </button>
-      <span aria-live="polite"
-        >{{ book.page + 1 }} / {{ pages.length }}<small>阅读位置自动保存</small></span
-      >
+      <span aria-live="polite">{{ book.page + 1 }} / {{ pages.length }}</span>
       <button
         type="button"
         :disabled="book.page >= pages.length - 1"
@@ -332,13 +323,6 @@ article:focus-visible {
   color: var(--reader-muted);
   font-size: 12px;
   letter-spacing: 1px;
-}
-.reader-translation-tip {
-  flex-shrink: 0;
-  padding: 8px 26px 0;
-  color: var(--reader-muted);
-  font-size: 12px;
-  letter-spacing: 0.3px;
 }
 .reader-chapters {
   display: flex;

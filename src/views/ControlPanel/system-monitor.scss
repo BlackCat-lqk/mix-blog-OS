@@ -1,0 +1,330 @@
+.system-monitor {
+  --metric-cpu: var(--panel-accent);
+  --metric-memory: var(--app-success);
+  --metric-disk: var(--app-warm);
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 28px 32px 32px;
+  color: var(--panel-ink);
+}
+.system-monitor__header,
+.system-monitor__section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.system-monitor h1 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+}
+.system-monitor h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.system-monitor__eyebrow {
+  display: none;
+  margin-bottom: 6px;
+  color: var(--panel-accent);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+.system-monitor__description {
+  margin-top: 8px;
+  color: var(--panel-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.system-monitor__refresh {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--panel-surface);
+  color: var(--panel-accent);
+  font-size: 13px;
+}
+.system-monitor__refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.system-monitor__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin: 24px 0 18px;
+  color: var(--panel-muted);
+  font-size: 12px;
+}
+.system-monitor__toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-height: 32px;
+}
+.system-monitor__toolbar input {
+  accent-color: var(--panel-accent);
+}
+.system-monitor__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.system-monitor__status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--panel-success);
+}
+.system-monitor__status.is-error i {
+  background: var(--panel-danger);
+}
+.system-monitor__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.metric-card {
+  --metric-tone: var(--metric-cpu);
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
+}
+.metric-card--memory {
+  --metric-tone: var(--metric-memory);
+}
+.metric-card--disk {
+  --metric-tone: var(--metric-disk);
+}
+.metric-card h2 {
+  color: var(--panel-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.metric-card > strong {
+  display: block;
+  margin: 18px 0;
+  font-size: clamp(28px, 4cqi, 42px);
+  line-height: 1;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.metric-card strong small {
+  margin-left: 4px;
+  font-size: 18px;
+  font-weight: 400;
+}
+.metric-card__track {
+  height: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel-muted) 12%, transparent);
+  overflow: hidden;
+}
+.metric-card__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--metric-tone, var(--metric-disk));
+}
+.metric-card p {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--panel-muted);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.system-monitor__chart,
+.system-monitor__info {
+  padding: 22px;
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  background: var(--panel-surface);
+}
+.system-monitor__chart {
+  margin-top: 20px;
+}
+.system-monitor__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--panel-muted);
+}
+.system-monitor__legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.system-monitor__legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cpu {
+  color: var(--metric-cpu);
+}
+.memory {
+  color: var(--metric-memory);
+}
+.disk {
+  color: var(--metric-disk);
+}
+.system-monitor__plot {
+  display: flex;
+  gap: 14px;
+  margin-top: 26px;
+  height: 170px;
+}
+.system-monitor__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 34px;
+  flex-shrink: 0;
+  color: var(--panel-muted);
+  font-size: 11px;
+}
+.system-monitor__plot svg {
+  flex: 1;
+  width: 0;
+  height: 100%;
+  overflow: visible;
+}
+.system-monitor__grid {
+  stroke: var(--panel-border);
+  fill: none;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.system-monitor__caption {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--panel-muted);
+  line-height: 1.8;
+}
+.system-monitor__details {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+.system-monitor__info {
+  min-width: 0;
+}
+.system-monitor__info dl {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+.system-monitor__info dl div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.system-monitor__info dt {
+  color: var(--panel-muted);
+}
+.system-monitor__info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.system-monitor__disk {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 20px 0 0;
+  font-size: 13px;
+}
+.system-monitor__disk + .system-monitor__disk {
+  margin-top: 18px;
+  border-top: 1px solid var(--panel-border);
+}
+.system-monitor__disk strong {
+  overflow-wrap: anywhere;
+}
+.system-monitor__disk .metric-card__track,
+.system-monitor__disk p,
+.system-monitor__disk small {
+  grid-column: 1 / -1;
+}
+.system-monitor__disk p,
+.system-monitor__disk small {
+  color: var(--panel-muted);
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.system-monitor__error,
+.system-monitor__warnings {
+  margin: 16px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--panel-danger);
+  border-radius: 10px;
+  color: var(--panel-danger);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.system-monitor__warnings {
+  padding-left: 32px;
+}
+.system-monitor__loading {
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--panel-muted);
+}
+.system-monitor__scope {
+  margin-top: 20px;
+  color: var(--panel-muted);
+  font-size: 12px;
+  line-height: 1.9;
+}
+@container panel-main (max-width: 750px) {
+  .system-monitor {
+    padding: 22px 20px;
+  }
+  .system-monitor__details {
+    grid-template-columns: 1fr;
+  }
+  .metric-card {
+    padding: 16px;
+  }
+}
+@container panel-main (max-width: 500px) {
+  .system-monitor {
+    padding: 20px 14px;
+  }
+  .system-monitor__cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .metric-card > strong {
+    margin: 16px 0;
+  }
+  .system-monitor__chart,
+  .system-monitor__info {
+    padding: 18px 14px;
+  }
+  .system-monitor__toolbar label {
+    margin-left: 0;
+  }
+  .system-monitor__info dl div {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+}

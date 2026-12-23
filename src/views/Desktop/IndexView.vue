@@ -17,8 +17,6 @@
     >
       <header class="desktop-intro">
         <BrandLogo class="desktop-intro__brand" />
-        <h1>日常，也有无限可能。</h1>
-        <p>音乐、阅读与灵感，在这里相遇。</p>
       </header>
       <div class="desktop-app">
         <button
@@ -302,6 +300,7 @@ watch(
 .desktop-intro__brand {
   width: 110px;
   margin-left: auto;
+  opacity: 0.3;
 }
 .desktop-intro h1 {
   margin-top: 12px;

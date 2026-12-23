@@ -1,5 +1,4 @@
 import type { Book } from '@/tsInterface/index'
-import { sampleBooks } from './data'
 
 export const booksStorageKey = 'mix-os-books-v1'
 export const maxBookBytes = 512 * 1024
@@ -31,7 +30,10 @@ export function bookPages(text: string): string[] {
 export function bookProgress(book: Book): number {
   if (book.finished) return 100
   if (!book.started) return 0
-  return Math.round((book.page / paginateBook(book).pages.length) * 100)
+  return Math.round(
+    (book.page / (book.text ? paginateBook(book).pages.length : Math.max(1, book.pageCount ?? 1))) *
+      100,
+  )
 }
 
 export function paginateBook(book: Pick<Book, 'text' | 'chapters'>): {
@@ -56,10 +58,14 @@ function restoreBook(value: unknown): Book | null {
     typeof book.title !== 'string' ||
     typeof book.text !== 'string' ||
     typeof book.author !== 'string' ||
-    !['sample', 'local'].includes(book.source) ||
+    !['online', 'local'].includes(book.source) ||
     book.text.length > (book.format === 'mobi' ? maxStoredMobiCharacters : maxBookBytes)
   )
     return null
+  const pageCount =
+    Number.isSafeInteger(book.pageCount) && book.pageCount! > 0 && book.pageCount! <= 1000000
+      ? book.pageCount!
+      : 1
   const chapters =
     Array.isArray(book.chapters) &&
     book.chapters.length <= 10000 &&
@@ -109,9 +115,12 @@ function restoreBook(value: unknown): Book | null {
       0,
       Math.min(
         Number.isInteger(book.page) ? book.page : 0,
-        paginateBook({ text: book.text, chapters }).pages.length - 1,
+        book.source === 'online' && !book.text
+          ? pageCount - 1
+          : paginateBook({ text: book.text, chapters }).pages.length - 1,
       ),
     ),
+    ...(book.source === 'online' ? { pageCount } : {}),
     started: book.started === true,
     finished: book.finished === true,
     want: book.want === true,
@@ -127,32 +136,35 @@ export function loadBooks(): { books: Book[]; error: string } {
     const restored = Array.isArray(value)
       ? value.map(restoreBook).filter((book): book is Book => book !== null)
       : []
-    const local = restored.filter((book) => book.source === 'local')
-    const samples = sampleBooks.map((sample) => {
-      const previous = restored.find((book) => book.id === sample.id && book.source === 'sample')
-      return previous
-        ? {
-            ...sample,
-            page: Math.min(previous.page, bookPages(sample.text).length - 1),
-            started: previous.started,
-            want: previous.want,
-            finished: previous.finished,
-            lastRead: previous.lastRead,
-          }
-        : { ...sample }
-    })
-    return { books: [...local, ...samples], error: '' }
+    return { books: restored, error: '' }
   } catch {
     return {
-      books: sampleBooks.map((book) => ({ ...book })),
-      error: '无法读取本地书库，当前展示经典试读。请检查浏览器存储权限。',
+      books: [],
+      error: '无法读取本地书库，请检查浏览器存储权限。',
     }
   }
 }
 
 export function saveBooks(books: Book[]) {
   try {
-    localStorage.setItem(booksStorageKey, JSON.stringify(books))
+    localStorage.setItem(
+      booksStorageKey,
+      JSON.stringify(
+        books.map((book) =>
+          book.source === 'online'
+            ? {
+                ...book,
+                text: '',
+                chapters: undefined,
+                images: undefined,
+                coverImage: undefined,
+                imageKey: undefined,
+                pageCount: book.text ? paginateBook(book).pages.length : book.pageCount,
+              }
+            : book,
+        ),
+      ),
+    )
   } catch {
     throw new Error('书库保存失败，浏览器存储空间可能不足或未允许存储。请释放空间后重试。')
   }
@@ -171,7 +183,7 @@ export async function importTextBook(file: File): Promise<Book> {
     id: `local-${crypto.randomUUID()}`,
     title: file.name.replace(/\.txt$/i, ''),
     author: '本地导入',
-    subtitle: '属于你的私人藏书。',
+    subtitle: '',
     category: '本地书籍',
     palette: 'blue',
     motif: 'lake',

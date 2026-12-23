@@ -39,9 +39,10 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     // The MOBI parser is loaded inside a worker after file selection. Prebundle it
-    // at startup so its first use does not trigger Vite's dependency reload.
+    // at startup so first use does not trigger Vite's dependency reload. The ZIP
+    // library is likewise used only when downloading image slices.
     optimizeDeps: {
-      include: ['@lingo-reader/mobi-parser'],
+      include: ['@lingo-reader/mobi-parser', 'fflate'],
     },
     server: {
       proxy: {

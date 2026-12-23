@@ -20,7 +20,7 @@ export function useBookImages(book: () => Book, coverOnly = false) {
     if (coverOnly ? !value.coverImage : !value.images?.length && !value.coverImage) return
     loading.value = true
     try {
-      const images = await loadBookImages(value.id)
+      const images = await loadBookImages(value.imageKey || value.id)
       if (current !== revision) return
       urls.value = Object.fromEntries(
         Object.entries(images)
@@ -35,7 +35,11 @@ export function useBookImages(book: () => Book, coverOnly = false) {
       if (current === revision) loading.value = false
     }
   }
-  watch([() => book().id, () => book().images, () => book().coverImage], load, { immediate: true })
+  watch(
+    [() => book().id, () => book().imageKey, () => book().images, () => book().coverImage],
+    load,
+    { immediate: true },
+  )
   onBeforeUnmount(() => {
     revision++
     release()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useUserInfoStore } from '@/stores/userInfo'
 import { logOutUserApi, updateUsersInfoApi } from '@/server/user'
 import { validateUserName } from '@/utils/validation'
@@ -11,11 +11,17 @@ const saving = ref(false)
 const signingOut = ref(false)
 const error = ref('')
 const message = ref('')
+const previewUrl = ref('')
+const avatarFailed = ref(false)
+const avatar = computed(
+  () => (!avatarFailed.value && (previewUrl.value || userStore.data.user.avatar)) || logoAvatar,
+)
 let disposed = false
 let controller: AbortController | undefined
 onBeforeUnmount(() => {
   disposed = true
   controller?.abort()
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
 })
 const form = reactive({
   coverUrl: null as File | null,
@@ -24,6 +30,20 @@ const form = reactive({
   sex: userStore.data.user.sex || '',
   birthday: userStore.data.user.birthday?.slice(0, 10) || '',
 })
+watch(
+  () => form.coverUrl,
+  (file) => {
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = file ? URL.createObjectURL(file) : ''
+    avatarFailed.value = false
+  },
+)
+watch(
+  () => userStore.data.user.avatar,
+  () => {
+    avatarFailed.value = false
+  },
+)
 async function submit() {
   if (saving.value || signingOut.value) return
   message.value = ''
@@ -73,227 +93,87 @@ async function outLogin() {
   }
 }
 </script>
-
 <template>
   <section class="account-box" aria-labelledby="account-title">
     <header class="account-heading">
-      <p>你的专属空间</p>
-      <h1 id="account-title">账户资料</h1>
-      <span>管理个人信息，让大家更好地认识你。</span>
-    </header>
-    <div class="account-profile">
-      <img
-        :src="userStore.data.user.avatar || logoAvatar"
-        alt="当前账户头像"
-        width="64"
-        height="64"
-      />
       <div>
-        <strong>{{ userStore.data.user.userName }}</strong>
-        <p>{{ userStore.data.user.email }}</p>
+        <h1 id="account-title">账户资料</h1>
       </div>
       <button type="button" class="signout" :disabled="saving || signingOut" @click="outLogin">
         {{ signingOut ? '正在退出…' : '退出登录' }}
       </button>
-    </div>
+    </header>
     <form class="account-form" :aria-busy="saving" @submit.prevent="submit">
-      <h2>个人信息</h2>
-      <FileUpload
-        v-model="form.coverUrl"
-        accept="image/*"
-        max-size="1"
-        :disabled="saving || signingOut"
-        label="更换头像（不超过 1 MB）"
-      />
-      <div class="account-fields">
-        <label
-          >用户名<input
-            v-model="form.userName"
-            type="text"
-            autocomplete="nickname"
-            maxlength="30"
-            required
-            :disabled="saving"
-        /></label>
-        <label
-          >性别<select v-model="form.sex" :disabled="saving">
-            <option value="">不透露</option>
-            <option value="男">男</option>
-            <option value="女">女</option>
-            <option v-if="form.sex && !['男', '女'].includes(form.sex)" :value="form.sex">
-              {{ form.sex }}
-            </option>
-          </select></label
-        >
-        <label class="account-fields__wide"
-          >个人签名<textarea
-            v-model="form.desc"
-            rows="3"
-            maxlength="300"
-            placeholder="写一句话介绍自己"
-            :disabled="saving"
-          ></textarea>
-        </label>
-        <label
-          >出生日期<input
-            v-model="form.birthday"
-            type="date"
-            autocomplete="bday"
-            :disabled="saving"
-        /></label>
-      </div>
-      <p v-if="error" class="account-error" role="alert">{{ error }}</p>
-      <p v-if="message" class="account-success" role="status">{{ message }}</p>
-      <footer>
-        <span>更改后记得保存</span
-        ><button type="submit" class="submit" :disabled="saving || signingOut">
-          {{ saving ? '正在保存…' : '保存更改' }}
-        </button>
-      </footer>
+      <section class="account-profile" aria-label="头像与账户">
+        <span class="account-profile__avatar"
+          ><img
+            :src="avatar"
+            :alt="form.coverUrl ? '待保存的头像预览' : '当前账户头像'"
+            width="88"
+            height="88"
+            @error="avatarFailed = true"
+        /></span>
+        <div class="account-profile__details">
+          <strong>{{ userStore.data.user.userName }}</strong>
+          <p>{{ userStore.data.user.email }}</p>
+          <FileUpload
+            v-model="form.coverUrl"
+            accept="image/*"
+            max-size="1"
+            :disabled="saving || signingOut"
+            label="更换头像（不超过 1 MB）"
+          />
+        </div>
+      </section>
+      <section class="account-details" aria-labelledby="account-details-title">
+        <div class="account-section-heading">
+          <h2 id="account-details-title">个人信息</h2>
+        </div>
+        <div class="account-fields">
+          <label
+            >用户名<input
+              v-model="form.userName"
+              type="text"
+              autocomplete="nickname"
+              maxlength="30"
+              required
+              :disabled="saving || signingOut"
+          /></label>
+          <label
+            >出生日期<input
+              v-model="form.birthday"
+              type="date"
+              autocomplete="bday"
+              :disabled="saving || signingOut"
+          /></label>
+          <label
+            >性别<select v-model="form.sex" :disabled="saving || signingOut">
+              <option value="">不透露</option>
+              <option value="男">男</option>
+              <option value="女">女</option>
+              <option v-if="form.sex && !['男', '女'].includes(form.sex)" :value="form.sex">
+                {{ form.sex }}
+              </option>
+            </select></label
+          >
+          <label class="account-fields__wide"
+            >个人签名<textarea
+              v-model="form.desc"
+              rows="3"
+              maxlength="300"
+              :disabled="saving || signingOut"
+            ></textarea>
+          </label>
+        </div>
+        <p v-if="error" class="account-error" role="alert">{{ error }}</p>
+        <p v-if="message" class="account-success" role="status">{{ message }}</p>
+        <footer>
+          <button type="submit" class="submit" :disabled="saving || signingOut">
+            {{ saving ? '正在保存…' : '保存更改' }}
+          </button>
+        </footer>
+      </section>
     </form>
   </section>
 </template>
-
-<style scoped lang="scss">
-.account-box {
-  max-width: 880px;
-  margin-inline: auto;
-  color: var(--app-text);
-}
-.account-heading > p {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--app-accent);
-}
-.account-heading h1 {
-  margin: 4px 0 8px;
-  font-size: 28px;
-}
-.account-heading > span,
-.account-profile p {
-  color: var(--app-text-secondary);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.account-profile {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-block: 24px;
-  padding: 20px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--material-card);
-}
-.account-profile > img {
-  flex-shrink: 0;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.account-profile > div {
-  flex: 1;
-  min-width: 0;
-}
-.account-profile strong {
-  display: block;
-  margin-bottom: 4px;
-  overflow-wrap: anywhere;
-}
-button {
-  min-height: 40px;
-  padding: 8px 16px;
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
-  color: var(--app-text);
-  background: var(--material-card);
-  font-size: 13px;
-}
-.signout {
-  color: var(--app-danger);
-}
-button:disabled {
-  opacity: 0.5;
-}
-.account-form {
-  display: grid;
-  gap: 20px;
-  padding: 24px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--material-card);
-}
-.account-form h2 {
-  font-size: 16px;
-}
-.account-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-.account-fields label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-}
-.account-fields__wide {
-  grid-column: 1 / -1;
-}
-input,
-select,
-textarea {
-  width: 100%;
-  min-width: 0;
-  min-height: 42px;
-  padding: 10px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
-  color: var(--app-text);
-  background: var(--material-control);
-  font-size: 14px;
-}
-textarea {
-  resize: vertical;
-}
-.account-error {
-  color: var(--app-danger);
-  font-size: 13px;
-}
-.account-success {
-  color: var(--app-success);
-  font-size: 13px;
-}
-.account-form footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--app-border);
-}
-.account-form footer > span {
-  color: var(--app-text-secondary);
-  font-size: 12px;
-}
-button.submit {
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  border-color: var(--app-accent);
-}
-@container os-window (max-width: 560px) {
-  .account-fields {
-    grid-template-columns: 1fr;
-  }
-  .account-form {
-    padding: 16px;
-  }
-  .account-profile {
-    padding: 16px;
-    gap: 12px;
-  }
-}
-</style>
+<style scoped lang="scss" src="../account.scss"></style>
