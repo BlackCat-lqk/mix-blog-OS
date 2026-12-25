@@ -15,6 +15,7 @@ coverage
 artifacts/lighthouse/
 artifacts/about/
 artifacts/glass/
+artifacts/language-journey/
 *.local
 .env
 .env.*

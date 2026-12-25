@@ -24,6 +24,7 @@
     "test:content": "node --test tests/content.test.mjs",
     "test:registration": "node --test tests/email-verification.test.mjs",
     "test:language": "node --test tests/language.test.mjs tests/language-reading.test.mjs",
+    "test:language-ui": "node scripts/verify-language-ui.mjs",
     "test:books": "node --test tests/books.test.mjs tests/books-mobi.test.mjs tests/books-translation.test.mjs tests/books-online.test.mjs",
     "lint": "run-s lint:oxlint lint:eslint",
     "lint:oxlint": "oxlint . --deny-warnings",

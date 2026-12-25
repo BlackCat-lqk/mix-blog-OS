@@ -1,30 +1,35 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type {
   AppWindowProps,
   LanguageLesson,
   LanguageProgress,
   LanguageSessionResult,
   LanguageTerm,
+  LanguageUnit,
 } from '@/tsInterface/index'
 import OsWindow from '@/components/OsWindow/index.vue'
 import LanguageIcon from './LanguageIcon.vue'
 import LessonSession from './LessonSession.vue'
+import LearningJourney from './LearningJourney.vue'
 import GradedReading from './GradedReading.vue'
 import TranslationWorkspace from './TranslationWorkspace.vue'
-import { allTerms, lessons, units } from './curriculum'
+import { allTerms, chapters, lessons, termChapters, units } from './curriculum'
 import {
   completeLesson,
   completeReview,
+  completeCheckpoint,
   currentStreak,
   dayKey,
   dueTerms,
   isLessonUnlocked,
+  isCheckpointUnlocked,
   LANGUAGE_STORAGE_KEY,
   loadProgress,
   recordMistake,
   saveProgress,
 } from './learning'
+import { courseScore, createDailyPlan, dailyTasks, stageForScore } from './journey'
 import { useSpeech } from './useSpeech'
 
 const props = withDefaults(defineProps<AppWindowProps>(), { title: 'Language', visible: true })
@@ -36,10 +41,17 @@ const error = ref(loaded.error)
 const page = ref('learn')
 const query = ref('')
 const wordFilter = ref('all')
+const wordStage = ref('')
+const wordPage = ref(1)
 const expandedWord = ref('')
 const now = ref(Date.now())
 const pageHeading = ref<HTMLElement>()
-const activeSession = ref<{ lesson?: LanguageLesson; terms: LanguageTerm[]; review: boolean }>()
+const activeSession = ref<{
+  lesson?: LanguageLesson
+  checkpoint?: LanguageUnit
+  terms: LanguageTerm[]
+  review: boolean
+}>()
 const sessionReward = ref(0)
 const sessionKey = ref(0)
 const { speechError, speak, stop } = useSpeech(() => minimized.value || !props.visible)
@@ -72,15 +84,12 @@ const totalXP = computed(() =>
   Object.values(saved.value.days).reduce((sum, day) => sum + day.xp, 0),
 )
 const streak = computed(() => currentStreak(saved.value, new Date(now.value)))
-const nextLesson = computed(
-  () => lessons.find((lesson) => !saved.value.completed.includes(lesson.id)) ?? lessons[0]!,
-)
-const nextUnit = computed(() =>
-  units.find((unit) => unit.lessons.some((lesson) => lesson.id === nextLesson.value.id))!,
-)
-const courseFinished = computed(() => saved.value.completed.length === lessons.length)
-const goalPercent = computed(() =>
-  Math.min(100, Math.round((today.value.xp / saved.value.goal) * 100)),
+const score = computed(() => courseScore(saved.value))
+const scoreStage = computed(() => stageForScore(score.value))
+const courseFinished = computed(
+  () =>
+    saved.value.completed.length === lessons.length &&
+    saved.value.checkpoints.length === units.length,
 )
 const learned = computed(() =>
   allTerms.filter(
@@ -100,13 +109,26 @@ const nextDue = computed(() =>
   ),
 )
 const filteredWords = computed(() =>
-  learned.value.filter(
+  allTerms.filter(
     (term) =>
+      (!wordStage.value || termChapters.get(term.id)?.id === wordStage.value) &&
+      (wordFilter.value !== 'learned' || !!saved.value.reviews[term.id]) &&
       (wordFilter.value !== 'bookmarks' || saved.value.bookmarks.includes(term.id)) &&
       (wordFilter.value !== 'mistakes' || (saved.value.reviews[term.id]?.mistakes ?? 0) > 0) &&
       `${term.en} ${term.zh}`.toLowerCase().includes(query.value.trim().toLowerCase()),
   ),
 )
+const wordPageCount = computed(() => Math.max(1, Math.ceil(filteredWords.value.length / 24)))
+const visibleWords = computed(() =>
+  filteredWords.value.slice((wordPage.value - 1) * 24, wordPage.value * 24),
+)
+watch([query, wordFilter, wordStage], () => {
+  wordPage.value = 1
+  expandedWord.value = ''
+})
+watch(wordPageCount, (count) => {
+  wordPage.value = Math.min(wordPage.value, count)
+})
 const week = computed(() =>
   Array.from({ length: 7 }, (_, index) => {
     const date = new Date(now.value)
@@ -123,6 +145,16 @@ const week = computed(() =>
 )
 
 function persist(progress: LanguageProgress) {
+  if (
+    progress.dailyPlan?.date !== dayKey(new Date(now.value)) ||
+    progress.dailyPlan.goal !== progress.goal
+  )
+    progress = { ...progress, dailyPlan: createDailyPlan(progress, now.value) }
+  else
+    progress = {
+      ...progress,
+      dailyPlan: { ...progress.dailyPlan, tasks: dailyTasks(progress, now.value) },
+    }
   saved.value = progress
   try {
     saveProgress(progress)
@@ -152,6 +184,25 @@ function startReview() {
   activeSession.value = { terms, review: true }
   sessionKey.value++
 }
+function startPlannedReview(ids: string[]) {
+  const terms = due.value.filter((term) => ids.includes(term.id)).slice(0, 10)
+  if (!terms.length) return
+  stop()
+  sessionReward.value = terms.length * 5
+  activeSession.value = { terms, review: true }
+  sessionKey.value++
+}
+function startCheckpoint(unit: LanguageUnit) {
+  if (!isCheckpointUnlocked(saved.value, unit.id)) return
+  stop()
+  sessionReward.value = saved.value.checkpoints.includes(unit.id) ? 0 : 30
+  activeSession.value = {
+    checkpoint: unit,
+    terms: unit.lessons.flatMap((lesson) => lesson.terms),
+    review: false,
+  }
+  sessionKey.value++
+}
 function bookmark(id: string) {
   const exists = saved.value.bookmarks.includes(id)
   persist({
@@ -168,14 +219,16 @@ function finishSession(result: LanguageSessionResult) {
   const completedAt = Date.now()
   now.value = completedAt
   persist(
-    session.review
-      ? completeReview(
-          saved.value,
-          session.terms.map((term) => term.id),
-          result.incorrect,
-          completedAt,
-        )
-      : completeLesson(saved.value, session.lesson!.id, completedAt),
+    session.checkpoint
+      ? completeCheckpoint(saved.value, session.checkpoint.id, result, completedAt)
+      : session.review
+        ? completeReview(
+            saved.value,
+            session.terms.map((term) => term.id),
+            result.incorrect,
+            completedAt,
+          )
+        : completeLesson(saved.value, session.lesson!.id, completedAt),
   )
   sessionReward.value = totalXP.value - before
 }
@@ -201,8 +254,16 @@ function syncStorage(event: StorageEvent) {
 }
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
+  if (
+    !error.value &&
+    (saved.value.dailyPlan?.date !== dayKey(new Date(now.value)) ||
+      saved.value.dailyPlan.goal !== saved.value.goal)
+  )
+    persist(saved.value)
   timer = setInterval(() => {
     now.value = Date.now()
+    if (!error.value && saved.value.dailyPlan?.date !== dayKey(new Date(now.value)))
+      persist(saved.value)
   }, 30_000)
   window.addEventListener('storage', syncStorage)
 })
@@ -232,6 +293,7 @@ onBeforeUnmount(() => {
         v-if="activeSession"
         :key="sessionKey"
         :lesson="activeSession.lesson"
+        :checkpoint="activeSession.checkpoint"
         :terms="activeSession.terms"
         :review="activeSession.review"
         :reward="sessionReward"
@@ -241,6 +303,7 @@ onBeforeUnmount(() => {
         @bookmark="bookmark"
         @complete="finishSession"
         @exit="exitSession"
+        @retry="sessionKey++"
       />
       <div v-else class="language-layout">
         <aside class="language-sidebar">
@@ -250,7 +313,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="language-pair">
             <span class="pair-symbol">文<span>A</span></span>
-            <div><strong>English</strong><span>以中文学习 · 英语入门</span></div>
+            <div><strong>English</strong><span>以中文学习 · A1–C2</span></div>
             <span class="pair-check"><LanguageIcon name="check" /></span>
           </div>
           <nav aria-label="Language 导航" class="language-nav">
@@ -305,179 +368,15 @@ onBeforeUnmount(() => {
               v-else-if="page === 'translate'"
               :suspended="minimized || !props.visible"
             />
-            <template v-else-if="page === 'learn'">
-              <div class="learning-overview">
-                <section class="journey-hero">
-                  <div class="hero-copy">
-                    <span class="hero-label"
-                      ><i />
-                      {{
-                        courseFinished
-                          ? '把学过的，再温习一遍'
-                          : saved.completed.length
-                            ? '你的学习之旅，正在继续'
-                            : 'A NEW LANGUAGE, A NEW WORLD'
-                      }}</span
-                    >
-                    <h2>从 Hello，<br />到更多可能<span>。</span></h2>
-                    <p>
-                      {{
-                        courseFinished
-                          ? '入门旅程已完成。保持练习，让每一句更自然。'
-                          : '用一杯咖啡的时间，\n为生活打开一扇新的窗。'
-                      }}
-                    </p>
-                    <button class="hero-button" type="button" @click="startLesson(nextLesson)">
-                      {{
-                        courseFinished
-                          ? '重新温习'
-                          : saved.completed.length
-                            ? '继续学习'
-                            : '开始第一课'
-                      }}<LanguageIcon name="arrow" /></button
-                    ><small>{{ nextUnit.title }} · {{ nextLesson.title }}</small>
-                  </div>
-                  <svg class="journey-art" viewBox="0 0 240 270" fill="none" aria-hidden="true">
-                    <circle cx="128" cy="126" r="100" stroke="#d1dfc63b" stroke-dasharray="3 7" />
-                    <circle cx="179" cy="52" r="20" fill="#e8c784" />
-                    <path d="M60 229V113a65 65 0 0 1 130 0v116" fill="#c4d3b4" />
-                    <path d="M79 229V116a46 46 0 0 1 92 0v113" fill="#759a7f" />
-                    <path d="M79 166c42-30 58-15 92-40v103H79V166Z" fill="#a7bf98" />
-                    <path d="M79 192c38-29 58-14 92-34v71H79v-37Z" fill="#d3d9b0" />
-                    <path d="m116 229 14-31 15-9 7-26-4-22" stroke="#faf1d3" stroke-width="14" />
-                    <path d="M49 229h152v10H49zM35 239h179v10H35z" fill="#e7dfc4" />
-                    <path
-                      d="M49 229v-36m0 13c-18-1-24-10-24-23 16 0 25 10 24 23Zm0 9c16-1 23-10 23-22-14 0-24 10-23 22Z"
-                      stroke="#b2c797"
-                      stroke-width="2"
-                      fill="#b2c797"
-                    />
-                    <path
-                      d="M153 97h64a11 11 0 0 0 11-11V64a11 11 0 0 0-11-11h-64a11 11 0 0 0-11 11v22a11 11 0 0 0 11 11Zm5-1-5 14 22-14"
-                      fill="#faf3dc"
-                    />
-                    <text x="155" y="82" font-family="Georgia,serif" font-size="22" fill="#315c49">
-                      Hello!
-                    </text>
-                    <path d="m37 94 4-9 4 9 9 4-9 4-4 9-4-9-9-4 9-4Z" fill="#e8c784" />
-                    <circle cx="196" cy="178" r="3" fill="#e8c784" />
-                  </svg>
-                </section>
-                <section class="daily-goal">
-                  <div class="small-heading">
-                    <h2>今日小目标</h2>
-                    <LanguageIcon name="target" />
-                  </div>
-                  <div
-                    class="goal-ring"
-                    :style="{ '--goal-angle': `${goalPercent * 3.6}deg` }"
-                    role="meter"
-                    aria-label="今日 XP 目标"
-                    :aria-valuenow="today.xp"
-                    :aria-valuemin="0"
-                    :aria-valuemax="Math.max(saved.goal, today.xp)"
-                  >
-                    <div>
-                      <strong>{{ today.xp }}<span>/ {{ saved.goal }}</span></strong
-                      ><small>今日 XP</small>
-                    </div>
-                  </div>
-                  <p>
-                    {{
-                      goalPercent >= 100
-                        ? '今日目标达成，做得很棒！'
-                        : today.xp
-                          ? '继续一点点，就快达成啦。'
-                          : '从一节小课，开启好习惯。'
-                    }}
-                  </p>
-                  <button class="text-button" type="button" @click="navigate('progress')">
-                    {{ goalPercent >= 100 ? '查看成长记录' : '调整每日目标' }}<span>↗</span>
-                  </button>
-                </section>
-              </div>
-              <section class="course-section">
-                <div class="section-heading">
-                  <div>
-                    <span class="eyebrow">THE LEARNING PATH</span>
-                    <h2>一步一步，自在表达</h2>
-                  </div>
-                  <span class="course-label"
-                    >入门 A1 · {{ saved.completed.length }} / {{ lessons.length }} 课</span
-                  >
-                </div>
-                <div class="course-progress">
-                  <div class="progress-track">
-                    <i :style="{ width: `${(saved.completed.length / lessons.length) * 100}%` }" />
-                  </div>
-                  <small>6 个主题单元 · 48 个实用词句 · 按顺序解锁</small>
-                </div>
-                <article
-                  v-for="(unit, unitIndex) in units"
-                  :key="unit.id"
-                  class="unit-card"
-                  :class="{
-                    'unit-current': unit.id === nextUnit.id && !courseFinished,
-                    'unit-locked': !isLessonUnlocked(saved, unit.lessons[0]!.id),
-                  }"
-                >
-                  <div class="unit-heading">
-                    <span class="unit-illustration" :class="`unit-illustration--${unitIndex % 3}`"
-                      ><LanguageIcon :name="unit.icon"
-                    /></span>
-                    <div>
-                      <span>UNIT {{ String(unitIndex + 1).padStart(2, '0') }}</span>
-                      <h3>{{ unit.title }}</h3>
-                      <p>{{ unit.description }}</p>
-                    </div>
-                    <span
-                      v-if="unit.lessons.every((lesson) => saved.completed.includes(lesson.id))"
-                      class="unit-status"
-                      ><LanguageIcon name="check" /> 已完成</span
-                    ><span v-else-if="unit.id === nextUnit.id" class="pill">正在学习</span>
-                  </div>
-                  <div class="unit-lessons">
-                    <button
-                      v-for="(lesson, index) in unit.lessons"
-                      :key="lesson.id"
-                      type="button"
-                      :disabled="!isLessonUnlocked(saved, lesson.id)"
-                      :class="{
-                        completed: saved.completed.includes(lesson.id),
-                        upcoming: lesson.id === nextLesson.id && !courseFinished,
-                      }"
-                      @click="startLesson(lesson)"
-                    >
-                      <span class="lesson-node"
-                        ><LanguageIcon
-                          v-if="saved.completed.includes(lesson.id)"
-                          name="check"
-                        /><LanguageIcon
-                          v-else-if="!isLessonUnlocked(saved, lesson.id)"
-                          name="lock"
-                        /><span v-else>{{ index + 1 }}</span></span
-                      ><span class="lesson-copy"
-                        ><strong>{{ lesson.title }}</strong
-                        ><small>{{ lesson.subtitle }} · 约 5 分钟</small></span
-                      ><LanguageIcon
-                        :name="
-                          saved.completed.includes(lesson.id)
-                            ? 'repeat'
-                            : isLessonUnlocked(saved, lesson.id)
-                              ? 'arrow'
-                              : 'lock'
-                        "
-                      />
-                    </button>
-                  </div>
-                </article>
-              </section>
-              <footer class="language-footer">
-                <span>LANGUAGE IS A BRIDGE.</span>
-                <p>学的不只是语言，也是另一种看世界的方式。</p>
-              </footer>
-            </template>
-
+            <LearningJourney
+              v-else-if="page === 'learn'"
+              :progress="saved"
+              :now="now"
+              @lesson="startLesson"
+              @checkpoint="startCheckpoint"
+              @review="startPlannedReview"
+              @update="persist"
+            />
             <template v-else-if="page === 'review'">
               <section class="review-feature">
                 <span class="review-symbol"><LanguageIcon name="repeat" /></span>
@@ -580,13 +479,23 @@ onBeforeUnmount(() => {
                     v-model="query"
                     type="search"
                     placeholder="搜索英文或中文含义"
-                    aria-label="搜索已学词句" /></label
-                ><span>{{ learned.length }} 个已遇见的词句</span>
+                    aria-label="搜索全部阶段词句" /></label
+                ><span>{{ filteredWords.length }} / {{ allTerms.length }} 个词句</span>
               </div>
+              <label class="word-stage-filter"
+                ><span>词汇阶段</span
+                ><select v-model="wordStage" aria-label="选择词汇阶段">
+                  <option value="">全部 10 个阶段</option>
+                  <option v-for="item in chapters" :key="item.id" :value="item.id">
+                    {{ item.minScore }}–{{ item.maxScore }} 分 · {{ item.title }}
+                  </option>
+                </select></label
+              >
               <div class="word-filters" role="group" aria-label="词句筛选">
                 <button
                   v-for="filter in [
                     { id: 'all', name: '全部词句' },
+                    { id: 'learned', name: '已经学过' },
                     { id: 'bookmarks', name: '我的收藏' },
                     { id: 'mistakes', name: '曾经答错' },
                   ]"
@@ -600,7 +509,7 @@ onBeforeUnmount(() => {
                 </button>
               </div>
               <div v-if="filteredWords.length" class="word-list">
-                <article v-for="term in filteredWords" :key="term.id" class="word-entry">
+                <article v-for="term in visibleWords" :key="term.id" class="word-entry">
                   <div class="word-row">
                     <button
                       class="word-expand"
@@ -610,7 +519,8 @@ onBeforeUnmount(() => {
                     >
                       <strong lang="en">{{ term.en }}</strong
                       ><span>{{ term.zh }} <small lang="en">{{ term.ipa }}</small></span></button
-                    ><span class="word-status">{{ reviewLabel(term.id) }}</span
+                    ><span class="word-status"
+                      >{{ termChapters.get(term.id)?.title }}<br />{{ reviewLabel(term.id) }}</span
                     ><button
                       class="icon-button"
                       type="button"
@@ -641,7 +551,16 @@ onBeforeUnmount(() => {
                   </div>
                 </article>
               </div>
-              <div v-else class="large-empty">
+              <nav v-if="filteredWords.length" class="word-pagination" aria-label="词库分页">
+                <span role="status">第 {{ wordPage }} / {{ wordPageCount }} 页 · 每页 24 词句</span>
+                <div>
+                  <button type="button" :disabled="wordPage <= 1" @click="wordPage--">上一页</button
+                  ><button type="button" :disabled="wordPage >= wordPageCount" @click="wordPage++">
+                    下一页
+                  </button>
+                </div>
+              </nav>
+              <div v-if="!filteredWords.length" class="large-empty">
                 <LanguageIcon :name="wordFilter === 'bookmarks' ? 'star' : 'book'" />
                 <h2>
                   {{
@@ -677,8 +596,8 @@ onBeforeUnmount(() => {
             <template v-else>
               <section class="growth-stats">
                 <div>
-                  <span>累计获得</span><strong>{{ totalXP }}<small>XP</small></strong>
-                  <p>每一次认真练习的积累</p>
+                  <span>课程分数</span><strong>{{ score }}<small>/ 160</small></strong>
+                  <p>{{ scoreStage.title }} · 累计 {{ totalXP }} XP</p>
                 </div>
                 <div>
                   <span>已完成课程</span
@@ -720,7 +639,7 @@ onBeforeUnmount(() => {
                   <LanguageIcon name="target" />
                   <div>
                     <h2>给自己一个刚好的目标</h2>
-                    <p>新课 +20 XP · 重学 +5 XP · 到期复习每词 +5 XP</p>
+                    <p>新课 +20 XP · 重学 +5 XP · 小测首次通过 +30 XP · 到期复习每词 +5 XP</p>
                   </div>
                 </div>
                 <label
@@ -761,15 +680,15 @@ onBeforeUnmount(() => {
                   <div :class="{ achieved: courseFinished }">
                     <LanguageIcon name="compass" />
                     <h3>看见更多可能</h3>
-                    <p>完成全部 {{ lessons.length }} 节入门课程</p>
+                    <p>完成 {{ lessons.length }} 节课程与 {{ units.length }} 次单元小测</p>
                   </div>
                 </div>
               </section>
               <div class="local-record-note">
                 <LanguageIcon name="layers" />
                 <p>
-                  学习记录保存在当前浏览器，关闭窗口后仍会保留。暂不支持账户同步；清除浏览器数据会清除记录。本课程为
-                  A1 入门练习，不提供等级认证。
+                  学习记录保存在当前浏览器，关闭窗口后仍会保留。暂不支持账户同步；清除浏览器数据会清除记录。
+                  0–160 分表示本课程的通关进度，A1–C2 为词汇难度参考，不提供等级认证。
                 </p>
               </div>
             </template>

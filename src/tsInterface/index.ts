@@ -518,6 +518,25 @@ export interface LanguageUnit {
   lessons: LanguageLesson[]
 }
 
+export interface LanguageChapter {
+  id: string
+  title: string
+  level: LanguageReadingLevel
+  minScore: number
+  maxScore: number
+  subtitle: string
+  outcome: string
+  units: LanguageUnit[]
+}
+
+export interface LanguageVocabularyBlock {
+  id: string
+  title: string
+  lessonTitles: [string, string]
+  tip: string
+  rows: string
+}
+
 export interface LanguageReview {
   due: number
   interval: number
@@ -527,10 +546,25 @@ export interface LanguageReview {
 export interface LanguageProgress {
   version: 1
   goal: number
+  weeklyDays: number
+  checkpoints: string[]
+  dailyPlan?: { revision: 2; date: string; goal: number; tasks: LanguageDailyTask[] }
   completed: string[]
   bookmarks: string[]
   reviews: Record<string, LanguageReview>
   days: Record<string, { xp: number; lessons: number; reviews: number }>
+}
+
+export interface LanguageDailyTask {
+  id: string
+  kind: 'lesson' | 'review' | 'checkpoint' | 'practice'
+  title: string
+  detail: string
+  minutes: number
+  done: boolean
+  locked: boolean
+  target: string
+  baseline: number
 }
 
 export interface LanguageQuestion {

@@ -5,6 +5,7 @@ import type {
   LanguageQuestion,
   LanguageSessionResult,
   LanguageTerm,
+  LanguageUnit,
 } from '@/tsInterface/index'
 import LanguageIcon from './LanguageIcon.vue'
 import { isAnswerCorrect, makeQuestions, questionFor } from './learning'
@@ -17,16 +18,22 @@ const props = defineProps<{
   reward: number
   bookmarks: string[]
   suspended: boolean
+  checkpoint?: LanguageUnit
 }>()
 const emit = defineEmits<{
   exit: []
   complete: [result: LanguageSessionResult]
   bookmark: [id: string]
   mistake: [id: string]
+  retry: []
 }>()
-const stage = ref<'learn' | 'practice' | 'complete'>(props.review ? 'practice' : 'learn')
+const stage = ref<'learn' | 'practice' | 'complete'>(
+  props.review || props.checkpoint ? 'practice' : 'learn',
+)
 const cardIndex = ref(0)
-const queue = ref<LanguageQuestion[]>(makeQuestions(props.terms, props.review))
+const queue = ref<LanguageQuestion[]>(
+  makeQuestions(props.terms, props.review || !!props.checkpoint),
+)
 const originalCount = queue.value.length
 const questionIndex = ref(0)
 const resolved = ref(new Set<string>())
@@ -46,6 +53,7 @@ const progress = computed(() => Math.round((resolved.value.size / originalCount)
 const accuracy = computed(() =>
   Math.round(((originalCount - missedQuestions.value.size) / originalCount) * 100),
 )
+const passed = computed(() => !props.checkpoint || accuracy.value >= 80)
 const questionTitle = computed(() =>
   question.value.type === 'meaning'
     ? '选择正确的中文含义'
@@ -85,7 +93,7 @@ function checkAnswer() {
 }
 async function nextQuestion() {
   if (!feedback.value) return
-  if (feedback.value === 'incorrect')
+  if (feedback.value === 'incorrect' && !props.checkpoint)
     queue.value.push({ ...question.value, options: [...question.value.options] })
   stop()
   if (questionIndex.value === queue.value.length - 1) {
@@ -114,7 +122,10 @@ onMounted(focusQuestion)
 </script>
 
 <template>
-  <section class="lesson-session" :aria-label="review ? '间隔复习' : lesson?.title">
+  <section
+    class="lesson-session"
+    :aria-label="checkpoint ? `${checkpoint.title}单元小测` : review ? '间隔复习' : lesson?.title"
+  >
     <header class="session-header">
       <button
         class="icon-button"
@@ -125,11 +136,23 @@ onMounted(focusQuestion)
         <LanguageIcon name="close" />
       </button>
       <div>
-        <span class="eyebrow">{{ review ? 'REVIEW & REMEMBER' : 'A LITTLE EVERY DAY' }}</span>
-        <p>{{ review ? '温故，知新。' : lesson?.title }}</p>
+        <span class="eyebrow">{{
+          checkpoint ? 'UNIT CHECKPOINT' : review ? 'REVIEW & REMEMBER' : 'A LITTLE EVERY DAY'
+        }}</span>
+        <p>
+          {{
+            checkpoint ? `${checkpoint.title} · 单元小测` : review ? '温故，知新。' : lesson?.title
+          }}
+        </p>
       </div>
       <span class="session-mode">{{
-        stage === 'learn' ? '词句学习' : stage === 'complete' ? '已完成' : '巩固练习'
+        checkpoint && stage !== 'complete'
+          ? '8 题 · 至少答对 7 题'
+          : stage === 'learn'
+            ? '词句学习'
+            : stage === 'complete'
+              ? '已完成'
+              : '巩固练习'
       }}</span>
     </header>
     <div v-if="leaving && stage !== 'complete'" class="leave-notice" role="alert">
@@ -293,7 +316,9 @@ onMounted(focusQuestion)
               feedback === 'correct' ? '答对了，做得不错！' : '没关系，一起再记一遍'
             }}</strong>
             <p><span lang="en">{{ term.en }}</span> · {{ term.zh }}</p>
-            <p v-if="feedback === 'incorrect'">这道题会在稍后再练一次。</p>
+            <p v-if="feedback === 'incorrect'">
+              {{ checkpoint ? '已加入错题，测验后可以去复习。' : '这道题会在稍后再练一次。' }}
+            </p>
           </div>
           <div class="session-actions">
             <span class="muted-note">{{
@@ -318,16 +343,33 @@ onMounted(focusQuestion)
         <div class="completion-emblem"><LanguageIcon name="leaf" /></div>
         <span class="eyebrow">SMALL STEPS, REAL PROGRESS</span>
         <h1 ref="heading" tabindex="-1">
-          {{ review ? '熟悉的，又记牢了一点。' : '又向前迈进了一小步。' }}
+          {{
+            checkpoint
+              ? passed
+                ? '这一站，顺利通过！'
+                : '再巩固一下，就更有把握。'
+              : review
+                ? '熟悉的，又记牢了一点。'
+                : '又向前迈进了一小步。'
+          }}
         </h1>
         <p>
-          {{ review ? '复习词句已安排下一次见面的时间。' : '课程已完成。带上新表达，继续探索吧。' }}
+          {{
+            checkpoint
+              ? passed
+                ? '单元已通关，可以前往下一站了。'
+                : '单元小测需要至少 80% 正确率。先温习错题，准备好后随时重试。'
+              : review
+                ? '复习词句已安排下一次见面的时间。'
+                : '课程已完成。带上新表达，继续探索吧。'
+          }}
         </p>
         <div class="completion-stats">
           <div><strong>+{{ reward }}</strong><span>获得 XP</span></div>
           <div><strong>{{ accuracy }}%</strong><span>首次作答正确率</span></div>
           <div>
-            <strong>{{ terms.length }}</strong><span>{{ review ? '复习词句' : '学习词句' }}</span>
+            <strong>{{ terms.length }}</strong
+            ><span>{{ checkpoint ? '测验词句' : review ? '复习词句' : '学习词句' }}</span>
           </div>
         </div>
         <div v-if="lesson" class="learning-tip">
@@ -337,6 +379,14 @@ onMounted(focusQuestion)
             <p>{{ lesson.tip }}</p>
           </div>
         </div>
+        <button
+          v-if="checkpoint && !passed"
+          class="secondary-button checkpoint-retry"
+          type="button"
+          @click="emit('retry')"
+        >
+          再试一次
+        </button>
         <button class="primary-button" type="button" @click="emit('exit')">
           {{ review ? '返回复习' : '返回学习路径' }}<LanguageIcon name="arrow" />
         </button>

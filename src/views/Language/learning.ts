@@ -1,5 +1,5 @@
 import type { LanguageProgress, LanguageQuestion, LanguageTerm } from '@/tsInterface/index'
-import { allTerms, lessons } from './curriculum'
+import { allTerms, lessons, units } from './curriculum'
 
 export const LANGUAGE_STORAGE_KEY = 'mix-os-language-v1'
 const DAY = 86_400_000
@@ -7,7 +7,16 @@ const lessonIds = new Set(lessons.map((lesson) => lesson.id))
 const termIds = new Set(allTerms.map((term) => term.id))
 
 export function emptyProgress(): LanguageProgress {
-  return { version: 1, goal: 20, completed: [], bookmarks: [], reviews: {}, days: {} }
+  return {
+    version: 1,
+    goal: 20,
+    weeklyDays: 5,
+    checkpoints: [],
+    completed: [],
+    bookmarks: [],
+    reviews: {},
+    days: {},
+  }
 }
 
 export function dayKey(date = new Date()): string {
@@ -40,6 +49,60 @@ export function loadProgress(storage?: Pick<Storage, 'getItem'>): {
         value.completed.filter((id: unknown) => typeof id === 'string' && lessonIds.has(id)),
       ),
     ]
+    progress.weeklyDays = [3, 5, 7].includes(value.weeklyDays) ? value.weeklyDays : 5
+    // Existing learners keep their unlocked route when upgrading from the old course.
+    progress.checkpoints = Array.isArray(value.checkpoints)
+      ? [
+          ...new Set<string>(
+            value.checkpoints.filter(
+              (id: unknown) =>
+                typeof id === 'string' &&
+                units.some(
+                  (unit) =>
+                    unit.id === id &&
+                    unit.lessons.every((lesson) => progress.completed.includes(lesson.id)),
+                ),
+            ),
+          ),
+        ]
+      : units
+          .filter((unit) => unit.lessons.every((lesson) => progress.completed.includes(lesson.id)))
+          .map((unit) => unit.id)
+    const plan = value.dailyPlan
+    if (
+      plan &&
+      plan.revision === 2 &&
+      typeof plan.date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(plan.date) &&
+      [20, 40, 60].includes(plan.goal) &&
+      Array.isArray(plan.tasks) &&
+      plan.tasks.length <= 12 &&
+      plan.tasks.every((task: unknown) => {
+        if (!task || typeof task !== 'object') return false
+        const item = task as Record<string, unknown>
+        if (
+          typeof item.id !== 'string' ||
+          typeof item.title !== 'string' ||
+          typeof item.detail !== 'string' ||
+          typeof item.target !== 'string' ||
+          typeof item.done !== 'boolean' ||
+          typeof item.locked !== 'boolean' ||
+          !Number.isInteger(item.minutes) ||
+          Number(item.minutes) < 1 ||
+          Number(item.minutes) > 15 ||
+          !Number.isInteger(item.baseline) ||
+          Number(item.baseline) < 0
+        )
+          return false
+        return item.kind === 'review'
+          ? item.target.split(',').length <= 4 &&
+              item.target.split(',').every((id) => termIds.has(id))
+          : item.kind === 'checkpoint'
+            ? units.some((unit) => unit.id === item.target)
+            : (item.kind === 'lesson' || item.kind === 'practice') && lessonIds.has(item.target)
+      })
+    )
+      progress.dailyPlan = plan
     progress.bookmarks = [
       ...new Set<string>(
         value.bookmarks.filter((id: unknown) => typeof id === 'string' && termIds.has(id)),
@@ -90,7 +153,37 @@ export function saveProgress(progress: LanguageProgress, storage?: Pick<Storage,
 
 export function isLessonUnlocked(progress: LanguageProgress, id: string): boolean {
   const index = lessons.findIndex((lesson) => lesson.id === id)
-  return index === 0 || (index > 0 && progress.completed.includes(lessons[index - 1]!.id))
+  if (index < 0) return false
+  if (progress.completed.includes(id) || index === 0) return true
+  if (!progress.completed.includes(lessons[index - 1]!.id)) return false
+  const unitIndex = units.findIndex((unit) => unit.lessons[0]!.id === id)
+  return unitIndex <= 0 || progress.checkpoints.includes(units[unitIndex - 1]!.id)
+}
+
+export function isCheckpointUnlocked(progress: LanguageProgress, id: string): boolean {
+  const unit = units.find((item) => item.id === id)
+  return !!unit && unit.lessons.every((lesson) => progress.completed.includes(lesson.id))
+}
+
+export function completeCheckpoint(
+  progress: LanguageProgress,
+  id: string,
+  result: { correct: number; total: number },
+  now = Date.now(),
+): LanguageProgress {
+  const unit = units.find((item) => item.id === id)
+  const total = unit?.lessons.reduce((sum, lesson) => sum + lesson.terms.length, 0)
+  if (
+    !unit ||
+    !isCheckpointUnlocked(progress, id) ||
+    result.total !== total ||
+    !Number.isInteger(result.correct) ||
+    result.correct < Math.ceil(total! * 0.8) ||
+    result.correct > total!
+  )
+    return progress
+  if (progress.checkpoints.includes(id)) return progress
+  return addActivity({ ...progress, checkpoints: [...progress.checkpoints, id] }, 30, 0, 0, now)
 }
 
 export function dueTerms(progress: LanguageProgress, now = Date.now()): LanguageTerm[] {
